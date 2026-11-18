@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101015">
+  <meta name="description" content="Minimalist offline Pomodoro &amp; Flow focus timer with ambient sounds, weather overlays, and focus garden.">
+  <title>Focus</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="focus">
+
+  <!-- ===================================================================
+       BACKGROUND
+       Two stacked layers so we can crossfade between images:
+       the new image goes on the hidden layer, then the layers swap opacity.
+       =================================================================== -->
+  <div class="bg-layer" id="bgA" aria-hidden="true"></div>
+  <div class="bg-layer" id="bgB" aria-hidden="true"></div>
+  <div class="bg-overlay" aria-hidden="true"></div>
+  <canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
+
+  <!-- ===================================================================
+       TOP BAR: app name + icon buttons
+       =================================================================== -->
+  <header class="topbar fade-in" style="--d:0">
+    <div class="brand-group">
+      <div class="brand">focus<span>.</span></div>
+      <div class="greeting-bar" id="greetingBar">
+        <span class="live-clock" id="liveClock">12:00 PM</span>
+        <span class="greeting-sep" aria-hidden="true">&middot;</span>
+        <span class="greeting-text" id="greetingText">Good morning</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="openAmbient" type="button" title="Ambient Sounds (A)" aria-label="Toggle ambient sound mixer" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M18.5 6a8.5 8.5 0 0 1 0 12"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="openScratchpad" type="button" title="Scratchpad (N)" aria-label="Toggle quick scratchpad" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+          <path d="M14 3v6h6"/>
+          <path d="M8 13h8M8 17h5"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="openHistory" type="button" title="Study Log (H)" aria-label="Study Log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 7v5l3 2"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="openGarden" type="button" title="Garden (G)" aria-label="Garden">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21V11"/>
+          <path d="M12 14c-4.5 0-7-2.5-7-6.5C9 7.5 12 10 12 14z"/>
+          <path d="M12 11c4.5 0 7-2.5 7-6.5-4 0-7 2.5-7 6.5z"/>
+          <path d="M7 21h10"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="openBackgrounds" type="button" title="Backgrounds (B)" aria-label="Backgrounds">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="openSettings" type="button" title="Settings (S)" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/>
+          <circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="toggleFullscreen" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================
+       MAIN: mode tabs, big timer, progress, controls, status line
+       =================================================================== -->
+  <main class="center">
+    <nav class="modes fade-in" style="--d:1" aria-label="Timer mode">
+      <button class="mode-btn" type="button" data-mode="focus" title="Focus (1)">Focus</button>
+      <button class="mode-btn" type="button" data-mode="short" title="Short break (2)">Short break</button>
+      <button class="mode-btn" type="button" data-mode="long"  title="Long break (3)">Long break</button>
+      <button class="mode-btn" type="button" data-mode="flow"  title="Flow (4)">Flow</button>
+    </nav>
+
+    <div class="timer-stage fade-in" style="--d:2" id="timerStage" role="timer" aria-live="off"></div>
+
+    <div class="progress fade-in" style="--d:3" id="progressWrap" aria-hidden="true">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="controls fade-in" style="--d:4">
+      <button class="btn primary" id="startBtn" type="button" title="Start / Pause (Space)">Start</button>
+      <button class="btn ghost" id="finishFlowBtn" type="button" title="Finish Flow &amp; claim focus minutes" hidden>Finish Flow</button>
+      <button class="btn ghost" id="resetBtn" type="button" title="Reset (R)">Reset</button>
+    </div>
+
+    <div class="focus-task fade-in" style="--d:5" id="focusTaskBar">
+      <input type="checkbox" class="focus-task-check" id="focusTaskDone" title="Mark task complete" aria-label="Mark current focus task complete">
+      <input type="text" class="focus-task-input" id="focusTaskInput" maxlength="80" placeholder="What are you focusing on?" aria-label="Current focus task">
+      <button class="focus-task-clear" id="focusTaskClear" type="button" title="Clear task" aria-label="Clear focus task" hidden>&times;</button>
+    </div>
+
+    <div class="purpose-chips fade-in" style="--d:5" id="purposeChips" role="list" aria-label="Recent subjects" hidden></div>
+
+    <p class="status fade-in" style="--d:5" id="status">#1 · Time to focus</p>
+    <p class="finish-estimate fade-in" style="--d:5" id="finishEstimate"></p>
+
+    <div class="breathing-guide fade-in" style="--d:5" id="breathingGuide" hidden aria-live="polite">
+      <div class="breathing-ring" id="breathingRing" aria-hidden="true">
+        <div class="breathing-core"></div>
+      </div>
+      <div class="breathing-info">
+        <span class="breathing-phase" id="breathingPhase">Inhale &middot; 4s</span>
+        <span class="breathing-sub">4s inhale &middot; 4s hold &middot; 6s exhale</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Corner daily focus streak & stats pill -->
+  <div class="streak-badge fade-in" style="--d:5" id="streakBadge" role="button" tabindex="0" title="Daily focus streak · Click to open Study Log" aria-label="Daily focus streak, click to open Study Log">
+    <svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13.5 2c.3 2.6-.9 4.6-2.4 6.2-1.6 1.7-2.6 3.2-2.6 5.3 0 1.6.8 3.1 2.2 3.9-.2-.6-.2-1.3 0-2 .3-1.1 1.2-1.9 2.1-2.8.8 1.5 1.9 2.6 1.9 4.4 0 1.4-.6 2.6-1.6 3.5 3.1-.5 5.4-3.2 5.4-6.5 0-4.2-2.8-7.4-5-12zM8.2 7.5C6.2 9.7 5 12.2 5 15c0 3.9 3.1 7 7 7 .6 0 1.2-.1 1.7-.2-2.4-.7-4.2-2.9-4.2-5.5 0-2.5 1.3-4.3 3-6-.9-1-1.5-2.3-1.6-3.7-.9.5-1.9 1.1-2.7.9z"/>
+    </svg>
+    <span class="streak-count" id="streakCount">0d</span>
+    <span class="streak-sep" aria-hidden="true">&middot;</span>
+    <span class="streak-detail" id="streakDetail">0m today &middot; Best 0d</span>
+  </div>
+
+  <!-- Corner clickable offline focus quote pill -->
+  <button type="button" class="quote-bar fade-in" style="--d:5" id="quoteBar" title="Click for another focus quote">
+    <span class="quote-text" id="quoteText">&ldquo;Focus is the art of knowing what to ignore.&rdquo;</span>
+  </button>
+
+  <!-- Floating Quick Scratchpad (Brain Dump) -->
+  <aside class="scratchpad" id="scratchpadPanel" aria-label="Quick Scratchpad" hidden>
+    <div class="scratchpad-header">
+      <div class="scratchpad-title-wrap">
+        <span class="scratchpad-title">Scratchpad</span>
+        <span class="scratchpad-status" id="scratchpadStatus">Auto-saved</span>
+      </div>
+      <div class="scratchpad-actions">
+        <button class="btn tiny ghost scratchpad-clear-btn" id="scratchpadClear" type="button" title="Clear notes">Clear</button>
+        <button class="icon-btn small" id="scratchpadClose" type="button" title="Close (Esc)" aria-label="Close scratchpad">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <textarea class="scratchpad-textarea" id="scratchpadInput" rows="7" placeholder="Brain dump thoughts, quick todos, or distractions here…"></textarea>
+  </aside>
+
+  <!-- Floating Procedural Ambient Sound Mixer -->
+  <aside class="ambient-popover" id="ambientPanel" aria-label="Ambient Sound Mixer" hidden>
+    <div class="ambient-header">
+      <div class="ambient-title-wrap">
+        <span class="ambient-title">Ambient Sounds</span>
+        <span class="ambient-status" id="ambientStatus">Muted</span>
+      </div>
+      <div class="ambient-actions">
+        <button class="btn tiny ghost ambient-mute-all" id="ambientMuteAll" type="button" title="Mute all ambient channels" hidden>Mute all</button>
+        <button class="icon-btn small" id="ambientClose" type="button" title="Close (Esc)" aria-label="Close ambient mixer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="ambient-list">
+      <div class="ambient-row" data-ambient-row="brown">
+        <button class="icon-btn small ambient-mute-btn muted" id="ambientMuteBrown" data-ambient-mute="brown" type="button" title="Mute / Unmute Brown Noise" aria-label="Toggle Brown Noise mute" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path class="wave-on" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path class="wave-off" d="M16 9l5 6M21 9l-5 6"/>
+          </svg>
+        </button>
+        <div class="ambient-row-main">
+          <div class="ambient-row-head">
+            <span class="ambient-name">Brown Noise <small class="ambient-sub">Deep focus rumble</small></span>
+            <small class="ambient-val" id="ambientValBrown">0%</small>
+          </div>
+          <input type="range" class="ambient-slider" id="ambientVolBrown" data-ambient-vol="brown" min="0" max="100" step="1" value="0" aria-label="Brown Noise volume">
+        </div>
+      </div>
+
+      <div class="ambient-row" data-ambient-row="rain">
+        <button class="icon-btn small ambient-mute-btn muted" id="ambientMuteRain" data-ambient-mute="rain" type="button" title="Mute / Unmute Soft Rain" aria-label="Toggle Soft Rain mute" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path class="wave-on" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path class="wave-off" d="M16 9l5 6M21 9l-5 6"/>
+          </svg>
+        </button>
+        <div class="ambient-row-main">
+          <div class="ambient-row-head">
+            <span class="ambient-name">Soft Rain <small class="ambient-sub">Rainfall &amp; droplets</small></span>
+            <small class="ambient-val" id="ambientValRain">0%</small>
+          </div>
+          <input type="range" class="ambient-slider" id="ambientVolRain" data-ambient-vol="rain" min="0" max="100" step="1" value="0" aria-label="Soft Rain volume">
+        </div>
+      </div>
+
+      <div class="ambient-row" data-ambient-row="waves">
+        <button class="icon-btn small ambient-mute-btn muted" id="ambientMuteWaves" data-ambient-mute="waves" type="button" title="Mute / Unmute Ocean Waves" aria-label="Toggle Ocean Waves mute" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path class="wave-on" d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path class="wave-off" d="M16 9l5 6M21 9l-5 6"/>
+          </svg>
+        </button>
+        <div class="ambient-row-main">
+          <div class="ambient-row-head">
+            <span class="ambient-name">Ocean Waves <small class="ambient-sub">Rolling surf swell</small></span>
+            <small class="ambient-val" id="ambientValWaves">0%</small>
+          </div>
+          <input type="range" class="ambient-slider" id="ambientVolWaves" data-ambient-vol="waves" min="0" max="100" step="1" value="0" aria-label="Ocean Waves volume">
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Dark click-catcher behind open panels -->
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ===================================================================
+       SETTINGS PANEL
+       =================================================================== -->
+  <aside class="panel" id="settingsPanel" aria-label="Settings" aria-hidden="true">
+    <div class="panel-header">
+      <h2>Settings</h2>
+      <button class="icon-btn small" type="button" data-close title="Close (Esc)" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <section class="panel-section">
+      <h3>Durations (minutes)</h3>
+      <label class="field">
+        <span>Focus</span>
+        <input type="number" id="focusMin" min="1" max="180" step="1">
+      </label>
+      <label class="field">
+        <span>Short break</span>
+        <input type="number" id="shortMin" min="1" max="180" step="1">
+      </label>
+      <label class="field">
+        <span>Long break</span>
+        <input type="number" id="longMin" min="1" max="180" step="1">
+      </label>
+      <label class="field">
+        <span>Long break after every<br><small>focus sessions</small></span>
+        <input type="number" id="longInterval" min="2" max="12" step="1">
+      </label>
+      <label class="field">
+        <span>Minimum minutes for streak<br><small>per focus session</small></span>
+        <input type="number" id="minStreakMin" min="1" max="180" step="1">
+      </label>
+    </section>
+
+    <section class="panel-section">
+      <h3>Timer style</h3>
+      <!-- Cards are generated dynamically from TIMER_STYLES in app.js -->
+      <div class="style-picker" id="stylePicker" role="radiogroup" aria-label="Timer style"></div>
+    </section>
+
+    <section class="panel-section">
+      <h3>Clock &amp; timer font</h3>
+      <!-- Cards are generated dynamically from TIMER_FONTS in app.js -->
+      <div class="font-picker" id="fontPicker" role="radiogroup" aria-label="Clock and timer font"></div>
+    </section>
+
+    <section class="panel-section">
+      <h3>Flow</h3>
+      <label class="field">
+        <span>Auto-start breaks</span>
+        <input type="checkbox" class="switch" id="autoStartBreaks">
+      </label>
+      <label class="field">
+        <span>Auto-start focus</span>
+        <input type="checkbox" class="switch" id="autoStartFocus">
+      </label>
+      <label class="field">
+        <span>Break breathing guide<br><small>4–4–6 calm breathing ring on breaks</small></span>
+        <input type="checkbox" class="switch" id="breathingToggle">
+      </label>
+      <label class="field">
+        <span>Zen auto-hide UI<br><small>fade controls after 5s idle while running</small></span>
+        <input type="checkbox" class="switch" id="zenModeToggle">
+      </label>
+    </section>
+
+    <section class="panel-section">
+      <h3>Sound &amp; alerts</h3>
+      <label class="field">
+        <span>Chime when timer ends</span>
+        <input type="checkbox" class="switch" id="soundEnabled">
+      </label>
+      <div class="weather-field">
+        <span class="weather-field-label">Alarm Chime</span>
+        <div class="weather-picker chime-picker" id="chimePicker" role="radiogroup" aria-label="Alarm chime"></div>
+      </div>
+      <label class="field">
+        <span>Volume <small id="volumeValue">60%</small></span>
+        <input type="range" id="volume" min="0" max="100" step="1">
+      </label>
+      <div class="field">
+        <span>Preview</span>
+        <button class="btn tiny ghost" id="testSound" type="button">Preview chime</button>
+      </div>
+      <label class="field">
+        <span>Desktop notification<br><small>when this tab is hidden</small></span>
+        <input type="checkbox" class="switch" id="notifications">
+      </label>
+    </section>
+
+    <section class="panel-section">
+      <h3>Appearance</h3>
+      <label class="field">
+        <span>Your name<br><small>shown in top greeting</small></span>
+        <input type="text" class="settings-text-input" id="userNameInput" maxlength="32" placeholder="Optional">
+      </label>
+      <label class="field">
+        <span>Focus quotes<br><small>click quote to cycle (50 offline)</small></span>
+        <input type="checkbox" class="switch" id="quotesEnabled">
+      </label>
+      <label class="field">
+        <span>Background dim <small id="dimValue">40%</small></span>
+        <input type="range" id="dim" min="0" max="85" step="1">
+      </label>
+      <div class="field">
+        <span>Background wallpaper<br><small>clear custom uploads &amp; restore default</small></span>
+        <button class="btn tiny ghost" id="resetBackgroundBtn" type="button">Reset Background</button>
+      </div>
+      <div class="weather-field">
+        <span class="weather-field-label">Weather Effect</span>
+        <div class="weather-picker" id="weatherPicker" role="radiogroup" aria-label="Weather effect"></div>
+      </div>
+    </section>
+
+    <section class="panel-section actions">
+      <button class="btn tiny ghost" id="resetCount" type="button">Reset today's count</button>
+      <button class="btn tiny ghost" id="restoreDefaults" type="button">Restore defaults</button>
+    </section>
+
+    <section class="panel-section">
+      <h3>Keyboard Shortcuts</h3>
+      <div class="shortcut-legend" aria-label="Keyboard shortcuts">
+        <div class="shortcut-item"><kbd>Space</kbd><span>Start / Pause</span></div>
+        <div class="shortcut-item"><kbd>R</kbd><span>Reset timer</span></div>
+        <div class="shortcut-item"><kbd>F</kbd><span>Fullscreen</span></div>
+        <div class="shortcut-item"><kbd>G</kbd><span>Garden panel</span></div>
+        <div class="shortcut-item"><kbd>H</kbd><span>Study Log</span></div>
+        <div class="shortcut-item"><kbd>S</kbd><span>Settings panel</span></div>
+        <div class="shortcut-item"><kbd>B</kbd><span>Backgrounds</span></div>
+        <div class="shortcut-item"><kbd>N</kbd><span>Scratchpad</span></div>
+        <div class="shortcut-item"><kbd>A</kbd><span>Ambient mixer</span></div>
+        <div class="shortcut-item"><kbd>1–4</kbd><span>Timer modes</span></div>
+        <div class="shortcut-item"><kbd>Esc</kbd><span>Close / Blur</span></div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ===================================================================
+       BACKGROUNDS PANEL
+       =================================================================== -->
+  <aside class="panel" id="backgroundsPanel" aria-label="Backgrounds" aria-hidden="true">
+    <div class="panel-header">
+      <h2>Backgrounds</h2>
+      <button class="icon-btn small" type="button" data-close title="Close (Esc)" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <!-- The <label> acts as the button; the real file input is visually hidden -->
+    <label class="btn primary add-image" id="addImageBtn" for="fileInput">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add image
+    </label>
+    <input type="file" id="fileInput" accept="image/*" multiple class="visually-hidden">
+    <p class="hint center-text">…or drag &amp; drop images anywhere on the page.</p>
+
+    <p class="notice" id="storageNotice" hidden>
+      Your browser doesn't allow local storage of images here (IndexedDB unavailable),
+      so custom uploads are disabled. Defaults and gradients still work.
+    </p>
+
+    <section class="panel-section">
+      <h3>Your images</h3>
+      <div class="gallery" id="galleryUser"></div>
+      <p class="empty" id="userEmpty">No images yet. Add some above.</p>
+    </section>
+
+    <section class="panel-section">
+      <h3>From /backgrounds folder</h3>
+      <div class="gallery" id="galleryDefault"></div>
+      <p class="empty" id="defaultEmpty">
+        None listed. Put images in the <code>backgrounds</code> folder and add
+        their file names to <code>backgrounds/backgrounds.js</code>.
+      </p>
+    </section>
+
+    <section class="panel-section">
+      <h3>Gradients</h3>
+      <div class="gallery" id="galleryGradients"></div>
+    </section>
+  </aside>
+
+  <!-- ===================================================================
+       GARDEN PANEL
+       =================================================================== -->
+  <aside class="panel garden-panel" id="gardenPanel" aria-label="Garden" aria-hidden="true">
+    <div class="panel-header">
+      <h2>Garden</h2>
+      <button class="icon-btn small" type="button" data-close title="Close (Esc)" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="garden-stats">
+      <div class="garden-stat-card">
+        <span class="garden-stat-value" id="gardenTotalTrees">0</span>
+        <span class="garden-stat-label">Grown trees</span>
+      </div>
+      <div class="garden-stat-card">
+        <span class="garden-stat-value" id="gardenTotalMinutes">0m</span>
+        <span class="garden-stat-label">Focus time</span>
+      </div>
+      <div class="garden-stat-card">
+        <span class="garden-stat-value" id="gardenCurrentStage">Ready</span>
+        <span class="garden-stat-label">Current tree</span>
+      </div>
+    </div>
+
+    <section class="panel-section">
+      <h3>Last 7 Days <small id="gardenWeekTotal">0m</small></h3>
+      <div class="focus-chart" id="gardenWeekChart" role="img" aria-label="Last 7 days focus minutes"></div>
+    </section>
+
+    <section class="panel-section">
+      <h3>Seed to Plant <small id="gardenSpeciesHint"></small></h3>
+      <div class="species-picker" id="gardenSpeciesPicker" role="radiogroup" aria-label="Tree species to plant"></div>
+    </section>
+
+    <section class="panel-section">
+      <h3>Current Growing Tree</h3>
+      <div class="garden-showcase">
+        <div class="garden-stage-visual" id="gardenStageVisual"></div>
+        <div class="garden-showcase-info">
+          <div class="garden-stage-title" id="gardenStageTitle">Ready to plant</div>
+          <div class="garden-stage-steps" id="gardenStageSteps" aria-label="Growth stages"></div>
+          <div class="garden-progress-track">
+            <div class="garden-progress-fill" id="gardenProgressBar" style="width: 0%"></div>
+          </div>
+          <div class="garden-progress-label" id="gardenProgressText">0 / 180 min until next growth</div>
+        </div>
+      </div>
+      <div class="garden-note-field">
+        <input type="text" id="gardenTreeNote" maxlength="80" placeholder="Add a memory note for this tree (e.g. Exam prep)…" aria-label="Memory note for current tree">
+      </div>
+      <label class="field garden-strict-field">
+        <span>Strict Mode<br><small>wither tree on early reset (2+ min)</small></span>
+        <input type="checkbox" class="switch" id="gardenStrictMode">
+      </label>
+    </section>
+
+    <section class="panel-section">
+      <h3>Garden Bed <small id="gardenBedCount"></small></h3>
+      <div class="garden-bed" id="gardenBed">
+        <div class="garden-bed-sky" aria-hidden="true"></div>
+        <div class="garden-bed-hills" aria-hidden="true"></div>
+        <div class="garden-bed-trees" id="gardenBedTrees"></div>
+        <p class="garden-bed-empty" id="gardenBedEmpty">Complete focus sessions to grow your first full tree here.</p>
+        <div class="garden-bed-soil" aria-hidden="true"></div>
+      </div>
+      <div class="garden-tree-detail" id="gardenTreeDetail" hidden>
+        <div class="garden-detail-header">
+          <div class="garden-detail-icon" id="gardenDetailIcon"></div>
+          <div class="garden-detail-meta">
+            <strong id="gardenDetailSpecies">Oak</strong>
+            <span id="gardenDetailSub">2026-11-15 · 720m</span>
+          </div>
+          <button class="garden-detail-delete" type="button" id="gardenDetailDelete" title="Remove this tree from the garden">Delete tree</button>
+          <button class="icon-btn small" type="button" id="gardenDetailClose" title="Close details" aria-label="Close details">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div class="garden-detail-note-row">
+          <input type="text" id="gardenDetailNoteInput" maxlength="80" placeholder="Add or edit memory note…" aria-label="Edit grown tree memory note">
+          <button class="btn tiny ghost" type="button" id="gardenDetailSaveNote">Save</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h3>Backup &amp; Restore</h3>
+      <div class="garden-backup-actions">
+        <button class="btn tiny ghost" id="exportBackupBtn" type="button">Export Backup</button>
+        <button class="btn tiny ghost" id="importBackupBtn" type="button">Import Backup</button>
+        <input type="file" id="importBackupInput" accept=".json,application/json" class="visually-hidden">
+      </div>
+      <p class="hint">Saves and restores all garden data, study log, daily streak stats, and settings as a single <code>.json</code> file.</p>
+      <div class="garden-reset-wrap">
+        <button class="btn tiny garden-reset-subtle" id="resetGardenBtn" type="button">Reset Garden</button>
+      </div>
+    </section>
+  </aside>
+
+  <!-- ===================================================================
+       STUDY LOG / ACTIVITY HISTORY PANEL
+       =================================================================== -->
+  <aside class="panel history-panel" id="historyPanel" aria-label="Study Log" aria-hidden="true">
+    <div class="panel-header">
+      <h2>Study Log</h2>
+      <button class="icon-btn small" type="button" data-close title="Close (Esc)" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="history-filters" id="historyFilters" role="tablist" aria-label="Filter study log">
+      <button class="history-filter-btn active" type="button" role="tab" data-filter="today" aria-selected="true">Today</button>
+      <button class="history-filter-btn" type="button" role="tab" data-filter="7days" aria-selected="false">7 Days</button>
+      <button class="history-filter-btn" type="button" role="tab" data-filter="all" aria-selected="false">All</button>
+    </div>
+
+    <section class="panel-section">
+      <h3>Time by Subject <small id="historyTotalSummary">0m</small></h3>
+      <div class="history-subject-pills" id="historySubjectPills"></div>
+      <p class="empty" id="historySubjectsEmpty" hidden>No sessions in this range yet.</p>
+    </section>
+
+    <section class="panel-section">
+      <h3>Activity Log <small>click title to edit</small></h3>
+      <div class="history-list" id="historyList"></div>
+      <p class="empty" id="historyListEmpty" hidden>Completed Focus and Flow sessions will appear here.</p>
+    </section>
+  </aside>
+
+  <!-- Small message bubble at the bottom -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Shown while dragging files over the window -->
+  <div class="drop-hint" aria-hidden="true"><span>Drop images to add them as backgrounds</span></div>
+
+  <!-- Default background list first (defines window.DEFAULT_BACKGROUNDS), then the app.
+       Plain scripts (no modules) so everything works when opened via file:// -->
+  <script src="backgrounds/backgrounds.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1c1f2e"/>
+      <stop offset="100%" stop-color="#0d0e14"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="120" y1="96" x2="392" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffb094"/>
+      <stop offset="100%" stop-color="#ff7a52"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="98" stroke="#ffffff" stroke-opacity="0.08" stroke-width="4"/>
+  <!-- Outer subtle track -->
+  <circle cx="256" cy="256" r="144" stroke="#ffffff" stroke-opacity="0.1" stroke-width="26"/>
+  <!-- Warm focus arc -->
+  <path d="M 256 112 A 144 144 0 1 1 136 334" stroke="url(#ring)" stroke-width="26" stroke-linecap="round"/>
+  <!-- Minimal timer hands -->
+  <path d="M256 256V172" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+  <path d="M256 256L318 294" stroke="#ff8f6b" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="16" fill="#ffffff"/>
+  <!-- Subtle sprout accent -->
+  <path d="M358 148c18 0 32-12 34-30-18-2-32 10-34 30z" fill="#74c69d"/>
+  <path d="M358 148c0-14-10-24-24-26-2 14 8 24 24 26z" fill="#95d5b2"/>
+</svg>

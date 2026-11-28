@@ -1,0 +1,156 @@
+{
+  "app": "focus-timer",
+  "version": 2,
+  "exportedAt": "2026-11-18T02:29:49.108Z",
+  "exportedLocalDate": "2026-11-18",
+  "settings": {
+    "durations": {
+      "focus": 35,
+      "short": 5,
+      "long": 15
+    },
+    "longBreakInterval": 4,
+    "autoStartBreaks": false,
+    "autoStartFocus": false,
+    "soundEnabled": true,
+    "chimeSound": "warmChord",
+    "volume": 0.6,
+    "notifications": false,
+    "dim": 0.4,
+    "timerStyle": "pie",
+    "timerFont": "digital",
+    "minStreakMinutes": 25,
+    "mode": "flow",
+    "backgroundId": "grad:aurora",
+    "completedFocus": 1,
+    "statsDate": "2026-11-18",
+    "currentStreak": 2,
+    "longestStreak": 2,
+    "dailyFocusMinutes": {
+      "2026-11-17": 108,
+      "2026-11-18": 132
+    },
+    "qualifiedDays": {
+      "2026-11-17": true,
+      "2026-11-18": true
+    },
+    "focusTask": "Trường Điện Từ - tuần 5",
+    "focusTaskDone": false,
+    "hiddenPurposes": [],
+    "historyFilter": "today",
+    "scratchpad": "",
+    "weatherEffect": "none",
+    "userName": "",
+    "quotesEnabled": true,
+    "zenMode": true,
+    "breathingGuide": true,
+    "ambient": {
+      "brown": {
+        "volume": 0,
+        "muted": true
+      },
+      "rain": {
+        "volume": 0,
+        "muted": true
+      },
+      "waves": {
+        "volume": 0,
+        "muted": true
+      }
+    }
+  },
+  "garden": {
+    "selectedSpecies": "oak",
+    "currentNote": "asm_tdt&vibe_code_japan&tdt",
+    "strictMode": false,
+    "totalFocusMinutes": 240,
+    "currentTree": {
+      "species": "oak",
+      "stageIndex": 1,
+      "stage": "sprout",
+      "stageMinutes": 60,
+      "minutes": 240,
+      "plantedDate": "2026-11-17"
+    },
+    "trees": [],
+    "justCompletedFull": false,
+    "lastCompletedSpecies": "oak"
+  },
+  "history": [],
+  "localStorage": {
+    "focusTimer.settings.v1": {
+      "durations": {
+        "focus": 35,
+        "short": 5,
+        "long": 15
+      },
+      "longBreakInterval": 4,
+      "autoStartBreaks": false,
+      "autoStartFocus": false,
+      "soundEnabled": true,
+      "chimeSound": "warmChord",
+      "volume": 0.6,
+      "notifications": false,
+      "dim": 0.4,
+      "timerStyle": "pie",
+      "timerFont": "digital",
+      "minStreakMinutes": 25,
+      "mode": "flow",
+      "backgroundId": "grad:aurora",
+      "completedFocus": 1,
+      "statsDate": "2026-11-18",
+      "currentStreak": 2,
+      "longestStreak": 2,
+      "dailyFocusMinutes": {
+        "2026-11-17": 108,
+        "2026-11-18": 132
+      },
+      "qualifiedDays": {
+        "2026-11-17": true,
+        "2026-11-18": true
+      },
+      "focusTask": "Trường Điện Từ - tuần 5",
+      "focusTaskDone": false,
+      "hiddenPurposes": [],
+      "historyFilter": "today",
+      "scratchpad": "",
+      "weatherEffect": "none",
+      "userName": "",
+      "quotesEnabled": true,
+      "zenMode": true,
+      "breathingGuide": true,
+      "ambient": {
+        "brown": {
+          "volume": 0,
+          "muted": true
+        },
+        "rain": {
+          "volume": 0,
+          "muted": true
+        },
+        "waves": {
+          "volume": 0,
+          "muted": true
+        }
+      }
+    },
+    "focusTimer.garden.v1": {
+      "selectedSpecies": "oak",
+      "currentNote": "asm_tdt&vibe_code_japan&tdt",
+      "strictMode": false,
+      "totalFocusMinutes": 240,
+      "currentTree": {
+        "species": "oak",
+        "stageIndex": 1,
+        "stage": "sprout",
+        "stageMinutes": 60,
+        "minutes": 240,
+        "plantedDate": "2026-11-17"
+      },
+      "trees": [],
+      "justCompletedFull": false,
+      "lastCompletedSpecies": "oak"
+    },
+    "focusTimer.history.v1": []
+  }
+}

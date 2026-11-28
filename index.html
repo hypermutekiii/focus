@@ -21,6 +21,7 @@
   <div class="bg-layer" id="bgA" aria-hidden="true"></div>
   <div class="bg-layer" id="bgB" aria-hidden="true"></div>
   <div class="bg-overlay" aria-hidden="true"></div>
+  <div class="bg-grain" aria-hidden="true"></div>
   <canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
 
   <!-- ===================================================================
@@ -88,7 +89,8 @@
        MAIN: mode tabs, big timer, progress, controls, status line
        =================================================================== -->
   <main class="center">
-    <nav class="modes fade-in" style="--d:1" aria-label="Timer mode">
+    <nav class="modes fade-in" style="--d:1" id="modesNav" aria-label="Timer mode">
+      <span class="mode-indicator" id="modeIndicator" aria-hidden="true"></span>
       <button class="mode-btn" type="button" data-mode="focus" title="Focus (1)">Focus</button>
       <button class="mode-btn" type="button" data-mode="short" title="Short break (2)">Short break</button>
       <button class="mode-btn" type="button" data-mode="long"  title="Long break (3)">Long break</button>
@@ -103,8 +105,13 @@
 
     <div class="controls fade-in" style="--d:4">
       <button class="btn primary" id="startBtn" type="button" title="Start / Pause (Space)">Start</button>
-      <button class="btn ghost" id="finishFlowBtn" type="button" title="Finish Flow &amp; claim focus minutes" hidden>Finish Flow</button>
-      <button class="btn ghost" id="resetBtn" type="button" title="Reset (R)">Reset</button>
+      <button class="btn ghost finish-flow-btn" id="finishFlowBtn" type="button" title="Finish Flow &amp; claim focus minutes" hidden>Finish Flow</button>
+      <button class="btn ghost icon-circle" id="resetBtn" type="button" title="Reset (R)" aria-label="Reset timer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+      </button>
     </div>
 
     <div class="focus-task fade-in" style="--d:5" id="focusTaskBar">
@@ -326,6 +333,10 @@
 
     <section class="panel-section">
       <h3>Appearance</h3>
+      <div class="weather-field">
+        <span class="weather-field-label">Color Accent / Mood Theme</span>
+        <div class="theme-picker" id="themePicker" role="radiogroup" aria-label="Color accent and mood theme"></div>
+      </div>
       <label class="field">
         <span>Your name<br><small>shown in top greeting</small></span>
         <input type="text" class="settings-text-input" id="userNameInput" maxlength="32" placeholder="Optional">

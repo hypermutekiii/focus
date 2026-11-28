@@ -326,6 +326,45 @@
     classic:   { label: 'Classic Bell', icon: '🔔' }
   };
 
+  /** 5 curated harmonious Color Accent / Mood Themes. */
+  const MOOD_THEMES = {
+    midnightViolet: {
+      label: 'Midnight Violet',
+      gradientId: 'grad:theme-midnightViolet',
+      swatch: 'linear-gradient(135deg, #2e1065 0%, #6d28d9 100%)',
+      css: 'radial-gradient(ellipse at 20% 20%, rgba(139, 92, 246, 0.36) 0%, transparent 52%), radial-gradient(ellipse at 82% 78%, rgba(56, 189, 248, 0.22) 0%, transparent 55%), linear-gradient(155deg, #090814 0%, #15112c 52%, #1d1538 100%)',
+      accents: { focus: '#a78bfa', short: '#5eead4', long: '#7dd3fc', flow: '#c084fc', halo: '#8b5cf6' }
+    },
+    matchaForest: {
+      label: 'Matcha Forest',
+      gradientId: 'grad:theme-matchaForest',
+      swatch: 'linear-gradient(135deg, #0f2f22 0%, #40916c 100%)',
+      css: 'radial-gradient(ellipse at 18% 24%, rgba(82, 183, 136, 0.3) 0%, transparent 54%), radial-gradient(ellipse at 80% 76%, rgba(163, 230, 53, 0.14) 0%, transparent 50%), linear-gradient(155deg, #07130e 0%, #10261d 52%, #193729 100%)',
+      accents: { focus: '#74c69d', short: '#5eead4', long: '#93c5fd', flow: '#34d399', halo: '#52b788' }
+    },
+    warmAmber: {
+      label: 'Warm Amber',
+      gradientId: 'grad:theme-warmAmber',
+      swatch: 'linear-gradient(135deg, #431407 0%, #ea580c 100%)',
+      css: 'radial-gradient(ellipse at 22% 24%, rgba(245, 158, 11, 0.28) 0%, transparent 52%), radial-gradient(ellipse at 82% 76%, rgba(234, 88, 12, 0.26) 0%, transparent 55%), linear-gradient(155deg, #120b09 0%, #241510 52%, #331c14 100%)',
+      accents: { focus: '#ff9b6a', short: '#5eead4', long: '#818cf8', flow: '#fbbf24', halo: '#f59e0b' }
+    },
+    nordicIce: {
+      label: 'Nordic Ice',
+      gradientId: 'grad:theme-nordicIce',
+      swatch: 'linear-gradient(135deg, #0c2238 0%, #0284c7 100%)',
+      css: 'radial-gradient(ellipse at 24% 22%, rgba(56, 189, 248, 0.3) 0%, transparent 54%), radial-gradient(ellipse at 78% 80%, rgba(129, 140, 248, 0.24) 0%, transparent 52%), linear-gradient(155deg, #070e18 0%, #0f1f33 52%, #152b44 100%)',
+      accents: { focus: '#7dd3fc', short: '#6ee7b7', long: '#a5b4fc', flow: '#38bdf8', halo: '#38bdf8' }
+    },
+    sakuraDusk: {
+      label: 'Sakura Dusk',
+      gradientId: 'grad:theme-sakuraDusk',
+      swatch: 'linear-gradient(135deg, #3b102d 0%, #ec4899 100%)',
+      css: 'radial-gradient(ellipse at 22% 22%, rgba(244, 114, 182, 0.3) 0%, transparent 52%), radial-gradient(ellipse at 80% 78%, rgba(167, 139, 250, 0.26) 0%, transparent 55%), linear-gradient(155deg, #130914 0%, #261229 52%, #361938 100%)',
+      accents: { focus: '#f9a8d4', short: '#67e8f9', long: '#c4b5fd', flow: '#fb7185', halo: '#f472b6' }
+    }
+  };
+
   /** 50 curated offline focus & mindfulness quotes. */
   const FOCUS_QUOTES = [
     'Focus is the art of knowing what to ignore.',
@@ -408,6 +447,7 @@
     historyFilter: 'today',    // 'today' | '7days' | 'all'
     scratchpad: '',            // quick brain-dump scratchpad contents
     weatherEffect: 'none',     // key in WEATHER_EFFECTS
+    moodTheme: 'midnightViolet', // key in MOOD_THEMES
     userName: '',              // optional personalized greeting name
     quotesEnabled: true,       // show offline focus quotes corner pill
     zenMode: true,             // auto-hide peripheral UI after 5s idle while running
@@ -611,6 +651,7 @@
     }
     s.scratchpad = typeof s.scratchpad === 'string' ? s.scratchpad.slice(0, 10000) : '';
     if (!WEATHER_EFFECTS[s.weatherEffect]) s.weatherEffect = DEFAULT_SETTINGS.weatherEffect;
+    if (!MOOD_THEMES[s.moodTheme]) s.moodTheme = DEFAULT_SETTINGS.moodTheme;
     if (!CHIME_SOUNDS[s.chimeSound]) s.chimeSound = DEFAULT_SETTINGS.chimeSound;
     s.userName = typeof s.userName === 'string' ? s.userName.trim().slice(0, 32) : '';
     s.quotesEnabled = saved.quotesEnabled !== undefined ? Boolean(saved.quotesEnabled) : DEFAULT_SETTINGS.quotesEnabled;
@@ -1545,6 +1586,25 @@
     }, 460);
   }
 
+  /** Build structured minute/separator/second spans for typographic contrast (100% / 52% / 65%). */
+  function createSplitTimeNodes(container) {
+    const min = document.createElement('span');
+    min.className = 't-min';
+    const sep = document.createElement('span');
+    sep.className = 't-sep';
+    sep.textContent = ':';
+    const sec = document.createElement('span');
+    sec.className = 't-sec';
+    container.append(min, sep, sec);
+    return { min, sep, sec };
+  }
+
+  function updateSplitTimeNodes(container, nodes, d) {
+    nodes.min.textContent = d.minutes;
+    nodes.sec.textContent = d.seconds;
+    container.classList.toggle('is-long-time', String(d.minutes).length >= 3);
+  }
+
   const TIMER_STYLES = {
     default: {
       label: 'Default',
@@ -1555,12 +1615,13 @@
       mount(el) {
         const digits = document.createElement('div');
         digits.className = 'ts-digits';
+        const timeNodes = createSplitTimeNodes(digits);
         el.appendChild(digits);
-        return { digits, lastText: '' };
+        return { digits, timeNodes, lastText: '' };
       },
       update(st, d) {
         if (d.text !== st.lastText) {
-          st.digits.textContent = d.text;
+          updateSplitTimeNodes(st.digits, st.timeNodes, d);
           st.lastText = d.text;
         }
       }
@@ -1610,8 +1671,10 @@
             '</div>' +
             '<div class="ts-bar-meta"><span class="ts-bar-pct"></span><span class="ts-bar-total"></span></div>' +
           '</div>';
+        const time = el.querySelector('.ts-bar-time');
         return {
-          time: el.querySelector('.ts-bar-time'),
+          time,
+          timeNodes: createSplitTimeNodes(time),
           fill: el.querySelector('.ts-bar-fill'),
           pct: el.querySelector('.ts-bar-pct'),
           total: el.querySelector('.ts-bar-total'),
@@ -1620,7 +1683,7 @@
       },
       update(st, d) {
         if (d.text !== st.lastText) {
-          st.time.textContent = d.text;
+          updateSplitTimeNodes(st.time, st.timeNodes, d);
           st.lastText = d.text;
         }
         st.fill.style.width = (d.progress * 100).toFixed(2) + '%';
@@ -1664,28 +1727,46 @@
               ticks +
               '<circle class="ts-gauge-track" cx="140" cy="140" r="' + radius + '"/>' +
               '<circle class="ts-gauge-arc" cx="140" cy="140" r="' + radius + '" stroke-dasharray="' + circumference.toFixed(2) + ' ' + circumference.toFixed(2) + '" transform="rotate(-90 140 140)"/>' +
+              '<circle class="ts-gauge-tip" cx="140" cy="' + (140 - radius) + '" r="4.2"/>' +
             '</svg>' +
             '<div class="ts-gauge-center">' +
               '<div class="ts-gauge-time"></div>' +
               '<div class="ts-gauge-sub"></div>' +
             '</div>' +
           '</div>';
+        const time = el.querySelector('.ts-gauge-time');
         return {
           arc: el.querySelector('.ts-gauge-arc'),
-          time: el.querySelector('.ts-gauge-time'),
+          tip: el.querySelector('.ts-gauge-tip'),
+          time,
+          timeNodes: createSplitTimeNodes(time),
           sub: el.querySelector('.ts-gauge-sub'),
+          radius,
           circumference,
           lastText: ''
         };
       },
       update(st, d) {
         if (d.text !== st.lastText) {
-          st.time.textContent = d.text;
+          updateSplitTimeNodes(st.time, st.timeNodes, d);
           st.lastText = d.text;
         }
-        st.arc.style.strokeDashoffset = (-st.circumference * d.progress).toFixed(2);
-        st.arc.style.opacity = (d.mode === 'flow' || d.remaining > 0.001) ? '1' : '0';
-        st.sub.textContent = d.mode === 'flow'
+        const isFlow = d.mode === 'flow';
+        const dashOffset = isFlow
+          ? (st.circumference * (1 - d.progress))
+          : (-st.circumference * d.progress);
+        st.arc.style.strokeDashoffset = dashOffset.toFixed(2);
+        const showArc = isFlow ? (d.progress > 0.0005) : (d.remaining > 0.001);
+        st.arc.style.opacity = showArc ? '1' : '0';
+
+        const angle = -Math.PI / 2 + d.progress * Math.PI * 2;
+        const tx = (140 + Math.cos(angle) * st.radius).toFixed(2);
+        const ty = (140 + Math.sin(angle) * st.radius).toFixed(2);
+        st.tip.setAttribute('cx', tx);
+        st.tip.setAttribute('cy', ty);
+        st.tip.style.opacity = (isFlow || d.remaining > 0.001) ? '1' : '0';
+
+        st.sub.textContent = isFlow
           ? (d.modeLabel + ' · Stopwatch')
           : (d.modeLabel + ' · ' + Math.round(d.remaining * 100) + '%');
       }
@@ -1765,52 +1846,80 @@
     },
 
     pie: {
-      label: 'Pie',
+      label: 'Ambient Halo',
       preview() {
-        return '<div class="sp-pie">' +
+        return '<div class="sp-gauge">' +
           '<svg viewBox="0 0 40 40">' +
-            '<circle cx="20" cy="20" r="18" fill="rgba(255,255,255,0.08)"/>' +
-            '<circle cx="20" cy="20" r="9" fill="none" stroke="var(--accent)" stroke-width="18" stroke-dasharray="56.55 56.55" stroke-dashoffset="-18" transform="rotate(-90 20 20)"/>' +
-            '<circle cx="20" cy="20" r="1.5" fill="#fff"/>' +
+            '<circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>' +
+            '<circle cx="20" cy="20" r="14.5" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.2"/>' +
+            '<circle cx="20" cy="20" r="14.5" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="91.1" stroke-dashoffset="24" transform="rotate(-90 20 20)"/>' +
+            '<circle cx="20" cy="5.5" r="2.2" fill="#ffffff"/>' +
           '</svg>' +
           '<span>25:00</span>' +
         '</div>';
       },
       mount(el) {
-        const circumference = 2 * Math.PI * 50;
-        let ticks = '';
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
-          ticks += '<line class="ts-pie-tick" x1="' + (110 + Math.cos(a) * 92).toFixed(2) +
-            '" y1="' + (110 + Math.sin(a) * 92).toFixed(2) + '" x2="' + (110 + Math.cos(a) * 99).toFixed(2) +
-            '" y2="' + (110 + Math.sin(a) * 99).toFixed(2) + '"/>';
-        }
+        const radius = 112;
+        const circumference = 2 * Math.PI * radius;
         el.innerHTML =
           '<div class="ts-pie">' +
-            '<div class="ts-pie-dial">' +
-              '<svg class="ts-pie-svg" viewBox="0 0 220 220" aria-hidden="true">' +
-                '<circle class="ts-pie-bg" cx="110" cy="110" r="100"/>' +
-                '<circle class="ts-pie-wedge" cx="110" cy="110" r="50" stroke-width="100" stroke-dasharray="' + circumference.toFixed(2) + ' ' + circumference.toFixed(2) + '" transform="rotate(-90 110 110)"/>' +
-                ticks +
-                '<circle class="ts-pie-hub" cx="110" cy="110" r="4"/>' +
-              '</svg>' +
+            '<svg class="ts-pie-svg" viewBox="0 0 280 280" aria-hidden="true">' +
+              '<circle class="ts-halo-outer" cx="140" cy="140" r="128"/>' +
+              '<circle class="ts-halo-aura" cx="140" cy="140" r="' + radius + '" stroke-dasharray="' + circumference.toFixed(2) + ' ' + circumference.toFixed(2) + '" transform="rotate(-90 140 140)"/>' +
+              '<circle class="ts-halo-track" cx="140" cy="140" r="' + radius + '"/>' +
+              '<circle class="ts-halo-inner" cx="140" cy="140" r="95"/>' +
+              '<circle class="ts-halo-arc" cx="140" cy="140" r="' + radius + '" stroke-dasharray="' + circumference.toFixed(2) + ' ' + circumference.toFixed(2) + '" transform="rotate(-90 140 140)"/>' +
+              '<circle class="ts-halo-tip-glow" cx="140" cy="' + (140 - radius) + '" r="8"/>' +
+              '<circle class="ts-halo-tip" cx="140" cy="' + (140 - radius) + '" r="4.2"/>' +
+            '</svg>' +
+            '<div class="ts-pie-center">' +
+              '<div class="ts-pie-time"></div>' +
+              '<div class="ts-pie-sub"></div>' +
             '</div>' +
-            '<div class="ts-pie-time"></div>' +
           '</div>';
+        const time = el.querySelector('.ts-pie-time');
         return {
-          wedge: el.querySelector('.ts-pie-wedge'),
-          time: el.querySelector('.ts-pie-time'),
+          aura: el.querySelector('.ts-halo-aura'),
+          arc: el.querySelector('.ts-halo-arc'),
+          tipGlow: el.querySelector('.ts-halo-tip-glow'),
+          tip: el.querySelector('.ts-halo-tip'),
+          time,
+          timeNodes: createSplitTimeNodes(time),
+          sub: el.querySelector('.ts-pie-sub'),
+          radius,
           circumference,
           lastText: ''
         };
       },
       update(st, d) {
         if (d.text !== st.lastText) {
-          st.time.textContent = d.text;
+          updateSplitTimeNodes(st.time, st.timeNodes, d);
           st.lastText = d.text;
         }
-        st.wedge.style.strokeDashoffset = (-st.circumference * d.progress).toFixed(2);
-        st.wedge.style.opacity = (d.mode === 'flow' || d.remaining > 0.001) ? '0.9' : '0';
+        const isFlow = d.mode === 'flow';
+        const dashOffset = isFlow
+          ? (st.circumference * (1 - d.progress))
+          : (-st.circumference * d.progress);
+        const offsetStr = dashOffset.toFixed(2);
+        const showArc = isFlow ? (d.progress > 0.0005) : (d.remaining > 0.001);
+
+        st.arc.style.strokeDashoffset = offsetStr;
+        st.arc.style.opacity = showArc ? '1' : '0';
+        st.aura.style.strokeDashoffset = offsetStr;
+        st.aura.style.opacity = showArc ? '0.16' : '0';
+
+        const angle = -Math.PI / 2 + d.progress * Math.PI * 2;
+        const tx = (140 + Math.cos(angle) * st.radius).toFixed(2);
+        const ty = (140 + Math.sin(angle) * st.radius).toFixed(2);
+        st.tip.setAttribute('cx', tx);
+        st.tip.setAttribute('cy', ty);
+        st.tipGlow.setAttribute('cx', tx);
+        st.tipGlow.setAttribute('cy', ty);
+        const showTip = isFlow || d.remaining > 0.001;
+        st.tip.style.opacity = showTip ? '1' : '0';
+        st.tipGlow.style.opacity = showTip ? '0.45' : '0';
+
+        st.sub.textContent = isFlow ? d.modeLabel : (d.modeLabel + ' · ' + Math.round(d.remaining * 100) + '%');
       }
     }
   };
@@ -1828,7 +1937,7 @@
       weight: 700,
       style: 'normal',
       stretch: 'normal',
-      letterSpacing: '-0.02em'
+      letterSpacing: '-0.03em'
     },
     light: {
       label: 'Default Light',
@@ -1836,7 +1945,7 @@
       weight: 300,
       style: 'normal',
       stretch: 'normal',
-      letterSpacing: '-0.02em'
+      letterSpacing: '-0.03em'
     },
     soft: {
       label: 'Soft',
@@ -2561,6 +2670,7 @@
       }
 
       populateForm();
+      setMoodTheme(settings.moodTheme, false);
       setTimerStyle(settings.timerStyle, false);
       setTimerFont(settings.timerFont, false);
       setWeatherEffect(settings.weatherEffect, false);
@@ -3417,6 +3527,28 @@
     render();
   }
 
+  let lastIndicatorMode = null;
+
+  /** Slide the mode switcher glass pill cleanly behind the active mode tab. */
+  function updateModeIndicator(noAnim) {
+    if (!els.modeIndicator || !els.modesNav) return;
+    const activeBtn = els.modeButtons.find((b) => b.dataset.mode === timer.mode);
+    if (!activeBtn) return;
+    const left = activeBtn.offsetLeft;
+    const width = activeBtn.offsetWidth;
+    if (width <= 0) return;
+
+    if (noAnim) els.modeIndicator.classList.add('no-anim');
+    els.modeIndicator.style.width = width + 'px';
+    els.modeIndicator.style.transform = 'translateX(' + left + 'px)';
+    els.modeIndicator.classList.add('ready');
+    if (noAnim) {
+      void els.modeIndicator.offsetWidth;
+      els.modeIndicator.classList.remove('no-anim');
+    }
+    lastIndicatorMode = timer.mode;
+  }
+
   function render() {
     const isFlow = timer.mode === 'flow';
     if (timer.running) {
@@ -3466,12 +3598,15 @@
     document.body.classList.toggle('is-running', timer.running);
     document.body.classList.toggle('is-paused', !timer.running && !isIdle());
 
-    // Active mode tab
+    // Active mode tab + animated sliding pill
     els.modeButtons.forEach((btn) => {
       const active = btn.dataset.mode === timer.mode;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
+    if (lastIndicatorMode !== timer.mode) {
+      updateModeIndicator(lastIndicatorMode === null);
+    }
 
     // Handle local midnight rollover gracefully while tab remains open
     const today = todayKey();
@@ -3631,15 +3766,25 @@
   }
 
   function gradientItems() {
-    return BUILTIN_GRADIENTS.map((g) => ({
+    const themeGrads = Object.keys(MOOD_THEMES).map((id) => {
+      const t = MOOD_THEMES[id];
+      return { id: t.gradientId, name: t.label, css: t.css, source: 'gradient', kind: 'gradient', deletable: false };
+    });
+    const classicGrads = BUILTIN_GRADIENTS.map((g) => ({
       id: g.id, name: g.name, css: g.css, source: 'gradient', kind: 'gradient', deletable: false
     }));
+    return themeGrads.concat(classicGrads);
   }
 
-  /** Background to use when nothing (valid) is selected: defaults first, then your images, then gradients. */
+  /** Background to use when nothing (valid) is selected: defaults first, then your images, then active theme gradient. */
   function pickFallback(excludeId) {
     const order = ['default', 'user', 'gradient'];
     for (const source of order) {
+      if (source === 'gradient' && settings && MOOD_THEMES[settings.moodTheme]) {
+        const themeGradId = MOOD_THEMES[settings.moodTheme].gradientId;
+        const themeMatch = bg.items.find((i) => i.id === themeGradId && i.id !== excludeId);
+        if (themeMatch) return themeMatch;
+      }
       const found = bg.items.find((i) => i.source === source && i.id !== excludeId);
       if (found) return found;
     }
@@ -4345,6 +4490,81 @@
     });
   }
 
+  function setMoodTheme(id, applyBg) {
+    const key = MOOD_THEMES[id] ? id : DEFAULT_SETTINGS.moodTheme;
+    const def = MOOD_THEMES[key];
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--theme-accent-focus', def.accents.focus);
+    rootStyle.setProperty('--theme-accent-short', def.accents.short);
+    rootStyle.setProperty('--theme-accent-long', def.accents.long);
+    rootStyle.setProperty('--theme-accent-flow', def.accents.flow);
+    rootStyle.setProperty('--theme-halo', def.accents.halo);
+    document.body.dataset.moodTheme = key;
+
+    if (applyBg) {
+      settings.moodTheme = key;
+      saveSettings();
+      if (bg.items.length) {
+        selectBackground(def.gradientId);
+      }
+    }
+    updateThemePickerSelection(key);
+  }
+
+  function buildThemePicker() {
+    if (!els.themePicker) return;
+    els.themePicker.innerHTML = '';
+    const keys = Object.keys(MOOD_THEMES);
+
+    keys.forEach((id) => {
+      const def = MOOD_THEMES[id];
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'theme-chip';
+      chip.dataset.theme = id;
+      chip.setAttribute('role', 'radio');
+      chip.setAttribute('aria-checked', 'false');
+
+      const swatch = document.createElement('span');
+      swatch.className = 'theme-swatch';
+      swatch.setAttribute('aria-hidden', 'true');
+      swatch.style.background = def.swatch;
+
+      const dot = document.createElement('span');
+      dot.className = 'theme-swatch-dot';
+      dot.style.background = def.accents.focus;
+      swatch.appendChild(dot);
+
+      const label = document.createElement('span');
+      label.className = 'theme-chip-label';
+      label.textContent = def.label;
+
+      chip.append(swatch, label);
+      chip.addEventListener('click', () => setMoodTheme(id, true));
+      chip.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        const delta = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+        const nextIdx = (keys.indexOf(id) + delta + keys.length) % keys.length;
+        const nextId = keys[nextIdx];
+        setMoodTheme(nextId, true);
+        const nextBtn = els.themePicker.querySelector('[data-theme="' + nextId + '"]');
+        if (nextBtn) nextBtn.focus();
+      });
+
+      els.themePicker.appendChild(chip);
+    });
+  }
+
+  function updateThemePickerSelection(selectedId) {
+    if (!els.themePicker) return;
+    Array.from(els.themePicker.querySelectorAll('.theme-chip')).forEach((chip) => {
+      const active = chip.dataset.theme === selectedId;
+      chip.classList.toggle('selected', active);
+      chip.setAttribute('aria-checked', String(active));
+    });
+  }
+
   function populateForm() {
     els.focusMin.value = settings.durations.focus;
     els.shortMin.value = settings.durations.short;
@@ -4367,6 +4587,7 @@
     updateFontPickerSelection(settings.timerFont);
     updateWeatherPickerSelection(settings.weatherEffect);
     updateChimePickerSelection(settings.chimeSound);
+    updateThemePickerSelection(settings.moodTheme);
     syncFocusTaskUI();
     syncScratchpadUI();
     syncAmbientUI();
@@ -4510,6 +4731,7 @@
       recalculateStreak(settings);
       saveSettings();
       populateForm();
+      setMoodTheme(settings.moodTheme, false);
       setTimerStyle(settings.timerStyle, false);
       setTimerFont(settings.timerFont, false);
       setWeatherEffect(settings.weatherEffect, false);
@@ -4618,7 +4840,8 @@
       'greetingBar', 'liveClock', 'greetingText',
       'quoteBar', 'quoteText',
       'breathingGuide', 'breathingRing', 'breathingPhase',
-      'weatherCanvas', 'weatherPicker', 'chimePicker',
+      'weatherCanvas', 'weatherPicker', 'chimePicker', 'themePicker',
+      'modesNav', 'modeIndicator',
       'timerStage', 'progressWrap', 'progressBar', 'startBtn', 'finishFlowBtn', 'resetBtn', 'status', 'finishEstimate', 'scrim', 'toast',
       'streakBadge', 'streakCount', 'streakDetail',
       'focusTaskBar', 'focusTaskDone', 'focusTaskInput', 'focusTaskClear', 'purposeChips',
@@ -4658,6 +4881,14 @@
     els.modeButtons.forEach((btn) => {
       btn.addEventListener('click', () => switchModeFromUI(btn.dataset.mode));
     });
+    window.addEventListener('resize', () => updateModeIndicator(true));
+    if (typeof ResizeObserver === 'function' && els.modesNav) {
+      const modesResizeObserver = new ResizeObserver(() => updateModeIndicator(true));
+      modesResizeObserver.observe(els.modesNav);
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => updateModeIndicator(true));
+    }
 
     els.openSettings.addEventListener('click', () => togglePanel(els.settingsPanel));
     els.openBackgrounds.addEventListener('click', () => togglePanel(els.backgroundsPanel));
@@ -4885,12 +5116,14 @@
     buildSpeciesPicker();
     buildWeatherPicker();
     buildChimePicker();
+    buildThemePicker();
     populateForm();
     bindMainControls();
     bindSettingsForm();
     bindKeyboard();
     bindZenActivity();
     bindDragAndDrop();
+    setMoodTheme(settings.moodTheme, false);
     setTimerStyle(settings.timerStyle, false);
     setTimerFont(settings.timerFont, false);
     setWeatherEffect(settings.weatherEffect, false);
@@ -4902,6 +5135,7 @@
     renderHistory();
     renderGarden(false);
     initBackgrounds();
+    requestAnimationFrame(() => updateModeIndicator(true));
     setInterval(() => { if (!document.hidden) updateGreetingClock(); }, 1000);
     setInterval(() => { if (!timer.running && !document.hidden) render(); }, 15000);
     registerServiceWorker();

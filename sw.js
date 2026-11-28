@@ -3,7 +3,7 @@
    Works 100% offline with network-first updates so bug fixes roll out cleanly.
    ========================================================================== */
 
-const CACHE_VERSION = 'focus-app-v2';
+const CACHE_VERSION = 'focus-app-v3';
 
 const PRECACHE_ASSETS = [
   './',

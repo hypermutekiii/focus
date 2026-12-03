@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Downloads the 12 offline clock & timer .woff2 fonts from Google Fonts into .\fonts\
+  Downloads the 12 offline clock & timer .woff2 fonts, plus the Storybook interface fonts
+  (Fraunces and Nunito, latin + vietnamese), from Google Fonts into .\fonts\
   so the Focus Timer works 100% offline.
 
 .DESCRIPTION
@@ -68,7 +69,7 @@ function Resolve-Woff2Url {
   throw "No .woff2 URL found in Google Fonts CSS response for $CssUrl"
 }
 
-Write-Host "Downloading 12 offline timer fonts to: $FontsDir" -ForegroundColor Cyan
+Write-Host "Downloading offline timer and interface fonts to: $FontsDir" -ForegroundColor Cyan
 $okCount = 0
 $failCount = 0
 
@@ -109,9 +110,49 @@ foreach ($item in $FontCatalog) {
   }
 }
 
+# Storybook interface fonts (variable): latin + vietnamese subsets of each,
+# saved as <prefix>-<subset>.woff2 to match the @font-face rules in style.css.
+$UiFonts = @(
+  @{ Prefix = 'fraunces'; Label = 'Fraunces (UI)'; Url = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..700,0..100&display=swap' }
+  @{ Prefix = 'nunito';   Label = 'Nunito (UI)';   Url = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap' }
+)
+$uiTotal = 0
+foreach ($ui in $UiFonts) {
+  try {
+    $css = (Invoke-WebRequest -Uri $ui.Url -Headers $Headers -UseBasicParsing -TimeoutSec 20).Content
+  } catch {
+    $failCount += 2
+    $uiTotal += 2
+    Write-Warning ("  [FAIL] {0,-16}: {1}" -f $ui.Label, $_.Exception.Message)
+    continue
+  }
+  foreach ($subset in @('latin', 'vietnamese')) {
+    $uiTotal++
+    $file = '{0}-{1}.woff2' -f $ui.Prefix, $subset
+    $destPath = Join-Path $FontsDir $file
+    try {
+      $m = [regex]::Match($css, '(?s)/\*\s*' + $subset + '\s*\*/\s*@font-face\s*\{[^}]*?url\(["'']?(https://[^)\s"'']+\.woff2)')
+      if (-not $m.Success) { throw "No $subset subset in the CSS response" }
+      $tmpPath = "$destPath.tmp"
+      Invoke-WebRequest -Uri $m.Groups[1].Value -Headers $Headers -OutFile $tmpPath -UseBasicParsing -TimeoutSec 30
+      $size = (Get-Item -LiteralPath $tmpPath).Length
+      if ($size -lt 1024) {
+        Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue
+        throw "Downloaded file too small ($size bytes)"
+      }
+      Move-Item -LiteralPath $tmpPath -Destination $destPath -Force
+      Write-Host ("  [OK]   {0,-16} -> {1} ({2} KB)" -f $ui.Label, $file, [math]::Round($size / 1KB, 1)) -ForegroundColor Green
+      $okCount++
+    } catch {
+      $failCount++
+      Write-Warning ("  [FAIL] {0,-16} ({1}): {2}" -f $ui.Label, $file, $_.Exception.Message)
+    }
+  }
+}
+
 Write-Host ""
 if ($failCount -eq 0) {
-  Write-Host "Done! Downloaded all $okCount of $($FontCatalog.Count) fonts into $FontsDir." -ForegroundColor Cyan
+  Write-Host "Done! Downloaded all $okCount of $($FontCatalog.Count + $uiTotal) fonts into $FontsDir." -ForegroundColor Cyan
   Write-Host "Open or refresh index.html to see them right away." -ForegroundColor Cyan
 } else {
   Write-Host "Finished with $okCount succeeded and $failCount failed." -ForegroundColor Yellow

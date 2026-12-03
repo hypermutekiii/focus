@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101015">
+  <meta name="theme-color" content="#18211f">
   <meta name="description" content="Minimalist offline Pomodoro &amp; Flow focus timer with ambient sounds, weather overlays, and focus garden.">
   <title>Focus</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -20,6 +20,8 @@
        =================================================================== -->
   <div class="bg-layer" id="bgA" aria-hidden="true"></div>
   <div class="bg-layer" id="bgB" aria-hidden="true"></div>
+  <!-- Living scenes (scenes.js): animated, procedurally drawn backgrounds -->
+  <canvas class="scene-canvas" id="sceneCanvas" aria-hidden="true"></canvas>
   <div class="bg-overlay" aria-hidden="true"></div>
   <div class="bg-grain" aria-hidden="true"></div>
   <canvas class="weather-canvas" id="weatherCanvas" aria-hidden="true"></canvas>
@@ -33,32 +35,34 @@
       <div class="greeting-bar" id="greetingBar">
         <span class="live-clock" id="liveClock">12:00 PM</span>
         <span class="greeting-sep" aria-hidden="true">&middot;</span>
-        <span class="greeting-text" id="greetingText">Good morning</span>
+        <span class="live-date" id="liveDate"></span>
+        <span class="pill-greeting" id="greetingPill">Good morning</span>
       </div>
     </div>
 
     <div class="top-actions">
-      <button class="icon-btn" id="openAmbient" type="button" title="Ambient Sounds (A)" aria-label="Toggle ambient sound mixer" aria-expanded="false">
+      <button class="icon-btn" id="openAmbient" type="button" data-tip="Sounds" data-key="A" aria-label="Toggle sound mixer" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11 5L6 9H3v6h3l5 4V5z"/>
           <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
           <path d="M18.5 6a8.5 8.5 0 0 1 0 12"/>
         </svg>
       </button>
-      <button class="icon-btn" id="openScratchpad" type="button" title="Scratchpad (N)" aria-label="Toggle quick scratchpad" aria-expanded="false">
+      <button class="icon-btn" id="openScratchpad" type="button" data-tip="Scratchpad" data-key="N" aria-label="Toggle quick scratchpad" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
-          <path d="M14 3v6h6"/>
-          <path d="M8 13h8M8 17h5"/>
+          <path d="M5 4.5h10.5a1.5 1.5 0 0 1 1.5 1.5v4"/>
+          <path d="M17 15.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5"/>
+          <path d="M7 9h6M7 12.5h4"/>
+          <path d="M19.6 8.6a1.5 1.5 0 0 1 2.1 2.1l-6 6-2.8.7.7-2.8z"/>
         </svg>
       </button>
-      <button class="icon-btn" id="openHistory" type="button" title="Study Log (H)" aria-label="Study Log">
+      <button class="icon-btn" id="openHistory" type="button" data-tip="Study log" data-key="H" aria-label="Study Log">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M12 7v5l3 2"/>
+          <path d="M12 6.5C10.3 5.2 8 4.6 4.5 4.6v13.6c3.5 0 5.8.6 7.5 1.9 1.7-1.3 4-1.9 7.5-1.9V4.6c-3.5 0-5.8.6-7.5 1.9z"/>
+          <path d="M12 6.5v13.6"/>
         </svg>
       </button>
-      <button class="icon-btn" id="openGarden" type="button" title="Garden (G)" aria-label="Garden">
+      <button class="icon-btn" id="openGarden" type="button" data-tip="Garden" data-key="G" aria-label="Garden">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 21V11"/>
           <path d="M12 14c-4.5 0-7-2.5-7-6.5C9 7.5 12 10 12 14z"/>
@@ -66,18 +70,20 @@
           <path d="M7 21h10"/>
         </svg>
       </button>
-      <button class="icon-btn" id="openBackgrounds" type="button" title="Backgrounds (B)" aria-label="Backgrounds">
+      <button class="icon-btn" id="openBackgrounds" type="button" data-tip="Spaces &amp; scenes" data-key="B" aria-label="Spaces and backgrounds">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>
+          <circle cx="16.5" cy="7.5" r="2.2"/>
+          <path d="M2.5 18.5c2.6-4.6 5-6.8 7.4-6.8 2 0 3.2 1.5 4.6 3 1-.9 2-1.4 3.1-1.4 1.6 0 2.9 1.4 3.9 3.6"/>
+          <path d="M2.5 18.5h19"/>
         </svg>
       </button>
-      <button class="icon-btn" id="openSettings" type="button" title="Settings (S)" aria-label="Settings">
+      <button class="icon-btn" id="openSettings" type="button" data-tip="Settings" data-key="S" aria-label="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/>
           <circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>
         </svg>
       </button>
-      <button class="icon-btn" id="toggleFullscreen" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen">
+      <button class="icon-btn" id="toggleFullscreen" type="button" data-tip="Fullscreen" data-key="F" aria-label="Toggle fullscreen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
         </svg>
@@ -89,6 +95,8 @@
        MAIN: mode tabs, big timer, progress, controls, status line
        =================================================================== -->
   <main class="center">
+    <h1 class="hero-greeting fade-in" style="--d:1" id="greetingText">Good morning</h1>
+
     <nav class="modes fade-in" style="--d:1" id="modesNav" aria-label="Timer mode">
       <span class="mode-indicator" id="modeIndicator" aria-hidden="true"></span>
       <button class="mode-btn" type="button" data-mode="focus" title="Focus (1)">Focus</button>
@@ -104,8 +112,12 @@
     </div>
 
     <div class="controls fade-in" style="--d:4">
-      <button class="btn primary" id="startBtn" type="button" title="Start / Pause (Space)">Start</button>
-      <button class="btn ghost finish-flow-btn" id="finishFlowBtn" type="button" title="Finish Flow &amp; claim focus minutes" hidden>Finish Flow</button>
+      <button class="btn primary" id="startBtn" type="button" title="Start / Pause (Space)">
+        <svg class="btn-icon icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L9.52 4.75A1 1 0 0 0 8 5.6z"/></svg>
+        <svg class="btn-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg>
+        <span id="startLabel">Start focus</span>
+      </button>
+      <button class="btn ghost finish-flow-btn" id="finishFlowBtn" type="button" title="Finish Flow &amp; claim focus minutes" hidden>Finish flow</button>
       <button class="btn ghost icon-circle" id="resetBtn" type="button" title="Reset (R)" aria-label="Reset timer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
@@ -122,7 +134,10 @@
 
     <div class="purpose-chips fade-in" style="--d:5" id="purposeChips" role="list" aria-label="Recent subjects" hidden></div>
 
-    <p class="status fade-in" style="--d:5" id="status">#1 · Time to focus</p>
+    <p class="status fade-in" style="--d:5" id="status">
+      <span class="cycle-dots" id="cycleDots" aria-hidden="true"></span>
+      <span id="statusText">#1 · Time to focus</span>
+    </p>
     <p class="finish-estimate fade-in" style="--d:5" id="finishEstimate"></p>
 
     <div class="breathing-guide fade-in" style="--d:5" id="breathingGuide" hidden aria-live="polite">
@@ -168,11 +183,11 @@
     <textarea class="scratchpad-textarea" id="scratchpadInput" rows="7" placeholder="Brain dump thoughts, quick todos, or distractions here…"></textarea>
   </aside>
 
-  <!-- Floating Procedural Ambient Sound Mixer -->
-  <aside class="ambient-popover" id="ambientPanel" aria-label="Ambient Sound Mixer" hidden>
+  <!-- Floating Procedural Sound Mixer (tiles are generated from AMBIENT_SOUNDS in app.js) -->
+  <aside class="ambient-popover" id="ambientPanel" aria-label="Sound Mixer" hidden>
     <div class="ambient-header">
       <div class="ambient-title-wrap">
-        <span class="ambient-title">Ambient Sounds</span>
+        <span class="ambient-title">Sounds</span>
         <span class="ambient-status" id="ambientStatus">Muted</span>
       </div>
       <div class="ambient-actions">
@@ -183,58 +198,8 @@
       </div>
     </div>
 
-    <div class="ambient-list">
-      <div class="ambient-row" data-ambient-row="brown">
-        <button class="icon-btn small ambient-mute-btn muted" id="ambientMuteBrown" data-ambient-mute="brown" type="button" title="Mute / Unmute Brown Noise" aria-label="Toggle Brown Noise mute" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M11 5L6 9H3v6h3l5 4V5z"/>
-            <path class="wave-on" d="M15.5 8.5a5 5 0 0 1 0 7"/>
-            <path class="wave-off" d="M16 9l5 6M21 9l-5 6"/>
-          </svg>
-        </button>
-        <div class="ambient-row-main">
-          <div class="ambient-row-head">
-            <span class="ambient-name">Brown Noise <small class="ambient-sub">Deep focus rumble</small></span>
-            <small class="ambient-val" id="ambientValBrown">0%</small>
-          </div>
-          <input type="range" class="ambient-slider" id="ambientVolBrown" data-ambient-vol="brown" min="0" max="100" step="1" value="0" aria-label="Brown Noise volume">
-        </div>
-      </div>
-
-      <div class="ambient-row" data-ambient-row="rain">
-        <button class="icon-btn small ambient-mute-btn muted" id="ambientMuteRain" data-ambient-mute="rain" type="button" title="Mute / Unmute Soft Rain" aria-label="Toggle Soft Rain mute" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M11 5L6 9H3v6h3l5 4V5z"/>
-            <path class="wave-on" d="M15.5 8.5a5 5 0 0 1 0 7"/>
-            <path class="wave-off" d="M16 9l5 6M21 9l-5 6"/>
-          </svg>
-        </button>
-        <div class="ambient-row-main">
-          <div class="ambient-row-head">
-            <span class="ambient-name">Soft Rain <small class="ambient-sub">Rainfall &amp; droplets</small></span>
-            <small class="ambient-val" id="ambientValRain">0%</small>
-          </div>
-          <input type="range" class="ambient-slider" id="ambientVolRain" data-ambient-vol="rain" min="0" max="100" step="1" value="0" aria-label="Soft Rain volume">
-        </div>
-      </div>
-
-      <div class="ambient-row" data-ambient-row="waves">
-        <button class="icon-btn small ambient-mute-btn muted" id="ambientMuteWaves" data-ambient-mute="waves" type="button" title="Mute / Unmute Ocean Waves" aria-label="Toggle Ocean Waves mute" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M11 5L6 9H3v6h3l5 4V5z"/>
-            <path class="wave-on" d="M15.5 8.5a5 5 0 0 1 0 7"/>
-            <path class="wave-off" d="M16 9l5 6M21 9l-5 6"/>
-          </svg>
-        </button>
-        <div class="ambient-row-main">
-          <div class="ambient-row-head">
-            <span class="ambient-name">Ocean Waves <small class="ambient-sub">Rolling surf swell</small></span>
-            <small class="ambient-val" id="ambientValWaves">0%</small>
-          </div>
-          <input type="range" class="ambient-slider" id="ambientVolWaves" data-ambient-vol="waves" min="0" max="100" step="1" value="0" aria-label="Ocean Waves volume">
-        </div>
-      </div>
-    </div>
+    <div class="sound-grid" id="ambientGrid" role="group" aria-label="Sounds"></div>
+    <p class="sound-hint">Tap a sound to play it, drag to set its volume. Mix as many as you like.</p>
   </aside>
 
   <!-- Dark click-catcher behind open panels -->
@@ -314,7 +279,7 @@
         <input type="checkbox" class="switch" id="soundEnabled">
       </label>
       <div class="weather-field">
-        <span class="weather-field-label">Alarm Chime</span>
+        <span class="weather-field-label">Alarm chime</span>
         <div class="weather-picker chime-picker" id="chimePicker" role="radiogroup" aria-label="Alarm chime"></div>
       </div>
       <label class="field">
@@ -334,8 +299,12 @@
     <section class="panel-section">
       <h3>Appearance</h3>
       <div class="weather-field">
-        <span class="weather-field-label">Color Accent / Mood Theme</span>
-        <div class="theme-picker" id="themePicker" role="radiogroup" aria-label="Color accent and mood theme"></div>
+        <span class="weather-field-label">Mood theme</span>
+        <div class="theme-picker" id="themePicker" role="radiogroup" aria-label="Mood theme"></div>
+      </div>
+      <div class="weather-field">
+        <span class="weather-field-label">Interface <small class="dim">Auto follows the scene: paper by day, ink at night</small></span>
+        <div class="weather-picker grade-picker" id="gradePicker" role="radiogroup" aria-label="Interface style"></div>
       </div>
       <label class="field">
         <span>Your name<br><small>shown in top greeting</small></span>
@@ -351,10 +320,10 @@
       </label>
       <div class="field">
         <span>Background wallpaper<br><small>clear custom uploads &amp; restore default</small></span>
-        <button class="btn tiny ghost" id="resetBackgroundBtn" type="button">Reset Background</button>
+        <button class="btn tiny ghost" id="resetBackgroundBtn" type="button">Reset background</button>
       </div>
       <div class="weather-field">
-        <span class="weather-field-label">Weather Effect</span>
+        <span class="weather-field-label">Weather effect</span>
         <div class="weather-picker" id="weatherPicker" role="radiogroup" aria-label="Weather effect"></div>
       </div>
     </section>
@@ -365,17 +334,17 @@
     </section>
 
     <section class="panel-section">
-      <h3>Keyboard Shortcuts</h3>
+      <h3>Keyboard shortcuts</h3>
       <div class="shortcut-legend" aria-label="Keyboard shortcuts">
         <div class="shortcut-item"><kbd>Space</kbd><span>Start / Pause</span></div>
         <div class="shortcut-item"><kbd>R</kbd><span>Reset timer</span></div>
         <div class="shortcut-item"><kbd>F</kbd><span>Fullscreen</span></div>
         <div class="shortcut-item"><kbd>G</kbd><span>Garden panel</span></div>
-        <div class="shortcut-item"><kbd>H</kbd><span>Study Log</span></div>
+        <div class="shortcut-item"><kbd>H</kbd><span>Study log</span></div>
         <div class="shortcut-item"><kbd>S</kbd><span>Settings panel</span></div>
-        <div class="shortcut-item"><kbd>B</kbd><span>Backgrounds</span></div>
+        <div class="shortcut-item"><kbd>B</kbd><span>Spaces &amp; scenes</span></div>
         <div class="shortcut-item"><kbd>N</kbd><span>Scratchpad</span></div>
-        <div class="shortcut-item"><kbd>A</kbd><span>Ambient mixer</span></div>
+        <div class="shortcut-item"><kbd>A</kbd><span>Sound mixer</span></div>
         <div class="shortcut-item"><kbd>1–4</kbd><span>Timer modes</span></div>
         <div class="shortcut-item"><kbd>Esc</kbd><span>Close / Blur</span></div>
       </div>
@@ -385,29 +354,38 @@
   <!-- ===================================================================
        BACKGROUNDS PANEL
        =================================================================== -->
-  <aside class="panel" id="backgroundsPanel" aria-label="Backgrounds" aria-hidden="true">
+  <aside class="panel" id="backgroundsPanel" aria-label="Spaces and backgrounds" aria-hidden="true">
     <div class="panel-header">
-      <h2>Backgrounds</h2>
+      <h2>Spaces &amp; scenes</h2>
       <button class="icon-btn small" type="button" data-close title="Close (Esc)" aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
 
-    <!-- The <label> acts as the button; the real file input is visually hidden -->
-    <label class="btn primary add-image" id="addImageBtn" for="fileInput">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      Add image
-    </label>
-    <input type="file" id="fileInput" accept="image/*" multiple class="visually-hidden">
-    <p class="hint center-text">…or drag &amp; drop images anywhere on the page.</p>
+    <section class="panel-section" id="spacesSection">
+      <h3>Spaces <small class="dim">scene · sounds · mood in one tap</small></h3>
+      <div class="spaces-grid" id="spacesGrid"></div>
+    </section>
 
-    <p class="notice" id="storageNotice" hidden>
-      Your browser doesn't allow local storage of images here (IndexedDB unavailable),
-      so custom uploads are disabled. Defaults and gradients still work.
-    </p>
+    <section class="panel-section" id="scenesSection">
+      <h3>Living scenes <small class="dim">animated · offline</small></h3>
+      <div class="gallery" id="galleryScenes"></div>
+    </section>
 
     <section class="panel-section">
       <h3>Your images</h3>
+      <!-- The <label> acts as the button; the real file input is visually hidden -->
+      <label class="btn primary add-image" id="addImageBtn" for="fileInput">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Add image
+      </label>
+      <input type="file" id="fileInput" accept="image/*" multiple class="visually-hidden">
+      <p class="hint center-text">…or drag &amp; drop images anywhere on the page.</p>
+
+      <p class="notice" id="storageNotice" hidden>
+        Your browser doesn't allow local storage of images here (IndexedDB unavailable),
+        so custom uploads are disabled. Defaults and gradients still work.
+      </p>
       <div class="gallery" id="galleryUser"></div>
       <p class="empty" id="userEmpty">No images yet. Add some above.</p>
     </section>
@@ -454,17 +432,17 @@
     </div>
 
     <section class="panel-section">
-      <h3>Last 7 Days <small id="gardenWeekTotal">0m</small></h3>
+      <h3>Last 7 days <small id="gardenWeekTotal">0m</small></h3>
       <div class="focus-chart" id="gardenWeekChart" role="img" aria-label="Last 7 days focus minutes"></div>
     </section>
 
     <section class="panel-section">
-      <h3>Seed to Plant <small id="gardenSpeciesHint"></small></h3>
+      <h3>Seed to plant <small id="gardenSpeciesHint"></small></h3>
       <div class="species-picker" id="gardenSpeciesPicker" role="radiogroup" aria-label="Tree species to plant"></div>
     </section>
 
     <section class="panel-section">
-      <h3>Current Growing Tree</h3>
+      <h3>Current tree</h3>
       <div class="garden-showcase">
         <div class="garden-stage-visual" id="gardenStageVisual"></div>
         <div class="garden-showcase-info">
@@ -480,13 +458,13 @@
         <input type="text" id="gardenTreeNote" maxlength="80" placeholder="Add a memory note for this tree (e.g. Exam prep)…" aria-label="Memory note for current tree">
       </div>
       <label class="field garden-strict-field">
-        <span>Strict Mode<br><small>wither tree on early reset (2+ min)</small></span>
+        <span>Strict mode<br><small>wither tree on early reset (2+ min)</small></span>
         <input type="checkbox" class="switch" id="gardenStrictMode">
       </label>
     </section>
 
     <section class="panel-section">
-      <h3>Garden Bed <small id="gardenBedCount"></small></h3>
+      <h3>Garden bed <small id="gardenBedCount"></small></h3>
       <div class="garden-bed" id="gardenBed">
         <div class="garden-bed-sky" aria-hidden="true"></div>
         <div class="garden-bed-hills" aria-hidden="true"></div>
@@ -514,15 +492,15 @@
     </section>
 
     <section class="panel-section">
-      <h3>Backup &amp; Restore</h3>
+      <h3>Backup and restore</h3>
       <div class="garden-backup-actions">
-        <button class="btn tiny ghost" id="exportBackupBtn" type="button">Export Backup</button>
-        <button class="btn tiny ghost" id="importBackupBtn" type="button">Import Backup</button>
+        <button class="btn tiny ghost" id="exportBackupBtn" type="button">Export backup</button>
+        <button class="btn tiny ghost" id="importBackupBtn" type="button">Import backup</button>
         <input type="file" id="importBackupInput" accept=".json,application/json" class="visually-hidden">
       </div>
       <p class="hint">Saves and restores all garden data, study log, daily streak stats, and settings as a single <code>.json</code> file.</p>
       <div class="garden-reset-wrap">
-        <button class="btn tiny garden-reset-subtle" id="resetGardenBtn" type="button">Reset Garden</button>
+        <button class="btn tiny garden-reset-subtle" id="resetGardenBtn" type="button">Reset garden</button>
       </div>
     </section>
   </aside>
@@ -532,7 +510,7 @@
        =================================================================== -->
   <aside class="panel history-panel" id="historyPanel" aria-label="Study Log" aria-hidden="true">
     <div class="panel-header">
-      <h2>Study Log</h2>
+      <h2>Study log</h2>
       <button class="icon-btn small" type="button" data-close title="Close (Esc)" aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -545,13 +523,13 @@
     </div>
 
     <section class="panel-section">
-      <h3>Time by Subject <small id="historyTotalSummary">0m</small></h3>
+      <h3>Time by subject <small id="historyTotalSummary">0m</small></h3>
       <div class="history-subject-pills" id="historySubjectPills"></div>
       <p class="empty" id="historySubjectsEmpty" hidden>No sessions in this range yet.</p>
     </section>
 
     <section class="panel-section">
-      <h3>Activity Log <small>click title to edit</small></h3>
+      <h3>Activity log <small>click title to edit</small></h3>
       <div class="history-list" id="historyList"></div>
       <p class="empty" id="historyListEmpty" hidden>Completed Focus and Flow sessions will appear here.</p>
     </section>
@@ -566,6 +544,7 @@
   <!-- Default background list first (defines window.DEFAULT_BACKGROUNDS), then the app.
        Plain scripts (no modules) so everything works when opened via file:// -->
   <script src="backgrounds/backgrounds.js"></script>
+  <script src="scenes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

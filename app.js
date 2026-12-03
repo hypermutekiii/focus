@@ -312,57 +312,127 @@
     rain:      { label: 'Rain',          icon: '🌧' },
     snow:      { label: 'Snow',          icon: '❄' },
     fireflies: { label: 'Fireflies',     icon: '✨' },
-    sakura:    { label: 'Sakura Petals', icon: '🌸' }
+    sakura:    { label: 'Sakura petals', icon: '🌸' },
+    leaves:    { label: 'Drifting leaves', icon: '🍃' }
   };
 
-  /** Procedural Web Audio ambient sound channel IDs. */
-  const AMBIENT_CHANNELS = ['brown', 'rain', 'waves'];
+  /**
+   * Procedural Web Audio ambient sounds (all synthesized offline, no audio files).
+   * Order here is the order of the tiles in the Sounds mixer.
+   */
+  const AMBIENT_SOUNDS = {
+    rain: {
+      label: 'Rain', sub: 'Soft rainfall',
+      icon: '<path d="M7 13.5h10a3.5 3.5 0 0 0 .3-6.98A5.5 5.5 0 0 0 6.6 6.1 3.75 3.75 0 0 0 7 13.5z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>'
+    },
+    thunder: {
+      label: 'Thunder', sub: 'Distant storm',
+      icon: '<path d="M7 13.5h10a3.5 3.5 0 0 0 .3-6.98A5.5 5.5 0 0 0 6.6 6.1 3.75 3.75 0 0 0 7 13.5z"/><path d="M12.6 15.2l-2 3h3l-2 3.3"/>'
+    },
+    waves: {
+      label: 'Ocean', sub: 'Rolling surf',
+      icon: '<path d="M2 9c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 14c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 19c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/>'
+    },
+    stream: {
+      label: 'Stream', sub: 'Babbling creek',
+      icon: '<path d="M12 3s-5 5.5-5 9a5 5 0 0 0 10 0c0-3.5-5-9-5-9z"/><path d="M9.6 13.2a2.5 2.5 0 0 0 2.4 2.3"/>'
+    },
+    wind: {
+      label: 'Wind', sub: 'Mountain breeze',
+      icon: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>'
+    },
+    birds: {
+      label: 'Birds', sub: 'Forest morning',
+      icon: '<path d="M3 10c2-1.6 3.6-1.6 4.6 0 1-1.6 2.6-1.6 4.6 0"/><path d="M11.8 16c2-1.6 3.6-1.6 4.6 0 1-1.6 2.6-1.6 4.6 0"/>'
+    },
+    chimes: {
+      label: 'Wind chime', sub: 'Glass bell on the porch',
+      icon: '<path d="M12 2.5v3"/><path d="M7 12.5c0-3.1 2.2-5.4 5-5.4s5 2.3 5 5.4z"/><path d="M12 12.5v3.2"/><path d="M10.6 15.7h2.8l-.5 5.8h-1.8z"/>'
+    },
+    insects: {
+      label: 'Summer insects', sub: 'Cicadas and crickets',
+      icon: '<path d="M12 5.2c1.5 0 2.5 1.2 2.5 2.8v6.6c0 2.3-1.1 4.2-2.5 4.2s-2.5-1.9-2.5-4.2V8c0-1.6 1-2.8 2.5-2.8z"/><path d="M9.6 9.2C6.6 9.8 4.6 12.2 4.6 15.6c2.3 0 4.1-1 4.9-2.5M14.4 9.2c3 .6 5 3 5 6.4-2.3 0-4.1-1-4.9-2.5"/><path d="M10.7 5.4 9.2 3.6M13.3 5.4l1.5-1.8"/>'
+    },
+    fire: {
+      label: 'Fireplace', sub: 'Crackling logs',
+      icon: '<path d="M12 21c-3.9 0-6.5-2.6-6.5-6 0-3.2 2.2-5 3.6-7.4.4 1.6 1.4 2.6 2.4 3 0-2.9 1-5.6 3.3-7.6.3 3 1.7 4.5 3 6.4A7 7 0 0 1 18.5 15c0 3.4-2.6 6-6.5 6z"/><path d="M12 21c-1.6 0-2.8-1.1-2.8-2.7 0-1.5 1.1-2.4 2-3.6.3.8 1 1.3 1.6 1.5.4-.8 1-1.4 1.6-1.9.3 1.2.4 2 .4 2.9 0 2.2-1.2 3.8-2.8 3.8z"/>'
+    },
+    brown: {
+      label: 'Brown noise', sub: 'Deep focus hum',
+      icon: '<path d="M2 12h2.5l2-5 3 10 3-12 3 14 2.5-9 1.5 2H22"/>'
+    }
+  };
+  const AMBIENT_CHANNELS = Object.keys(AMBIENT_SOUNDS);
+
+  /**
+   * "Spaces": one tap sets a living scene, weather overlay, mood theme and sound mix.
+   * scene = id in scenes.js, weather = key in WEATHER_EFFECTS, theme = key in MOOD_THEMES,
+   * sounds = { channel: volume 0..1 } (every other channel is muted).
+   */
+  const SPACES = [
+    { id: 'summerHill',  name: 'Summer Hill',  desc: 'Tall clouds and wind in the grass', scene: 'summerHill',  weather: 'leaves', theme: 'meadow',  sounds: { wind: 0.3, birds: 0.3, chimes: 0.26 } },
+    { id: 'harbourTown', name: 'Harbour Town', desc: 'Red roofs above a calm sea',        scene: 'harbourTown', weather: 'none',   theme: 'harbour', sounds: { waves: 0.42, birds: 0.16, wind: 0.14 } },
+    { id: 'mossyForest', name: 'Mossy Forest', desc: 'Sunbeams, ferns and a stream',      scene: 'mossyForest', weather: 'none',   theme: 'moss',    sounds: { stream: 0.48, birds: 0.26 } },
+    { id: 'paddyDusk',   name: 'Paddy Fields', desc: 'Rice terraces as the light goes',   scene: 'paddyDusk',   weather: 'none',   theme: 'sky',     sounds: { insects: 0.32, wind: 0.16, chimes: 0.14 } },
+    { id: 'rainyWindow', name: 'Rainy Window', desc: 'Desk lamp, tea and a wet night',    scene: 'rainyWindow', weather: 'none',   theme: 'lantern', sounds: { rain: 0.55, thunder: 0.16, brown: 0.14 } }
+  ];
 
   /** Procedural Web Audio end-of-session chimes. */
   const CHIME_SOUNDS = {
-    zenBowl:   { label: 'Zen Bowl',     icon: '🥣' },
-    marimba:   { label: 'Soft Marimba', icon: '🪵' },
-    warmChord: { label: 'Warm Chord',   icon: '🎹' },
-    classic:   { label: 'Classic Bell', icon: '🔔' }
+    zenBowl:   { label: 'Zen bowl',     icon: '🥣' },
+    marimba:   { label: 'Soft marimba', icon: '🪵' },
+    warmChord: { label: 'Warm chord',   icon: '🎹' },
+    classic:   { label: 'Classic bell', icon: '🔔' }
   };
 
-  /** 5 curated harmonious Color Accent / Mood Themes. */
+  /**
+   * Five storybook mood themes. Accents are light, painted colours: every label on an
+   * accent fill is ink (#1d2829), and the CSS darkens them for text on paper surfaces.
+   */
   const MOOD_THEMES = {
-    midnightViolet: {
-      label: 'Midnight Violet',
-      gradientId: 'grad:theme-midnightViolet',
-      swatch: 'linear-gradient(135deg, #2e1065 0%, #6d28d9 100%)',
-      css: 'radial-gradient(ellipse at 20% 20%, rgba(139, 92, 246, 0.36) 0%, transparent 52%), radial-gradient(ellipse at 82% 78%, rgba(56, 189, 248, 0.22) 0%, transparent 55%), linear-gradient(155deg, #090814 0%, #15112c 52%, #1d1538 100%)',
-      accents: { focus: '#a78bfa', short: '#5eead4', long: '#7dd3fc', flow: '#c084fc', halo: '#8b5cf6' }
+    meadow: {
+      label: 'Meadow',
+      gradientId: 'grad:theme-meadow',
+      swatch: 'linear-gradient(135deg, #3f7a3a 0%, #a6d17a 100%)',
+      css: 'radial-gradient(ellipse at 24% 20%, rgba(255, 236, 190, 0.26) 0%, transparent 52%), linear-gradient(170deg, #2b5566 0%, #3b6f55 52%, #5f8a45 100%)',
+      accents: { focus: '#a6d17a', short: '#8fd0e6', long: '#f2c76e', flow: '#86d3a4', halo: '#b8df8e' }
     },
-    matchaForest: {
-      label: 'Matcha Forest',
-      gradientId: 'grad:theme-matchaForest',
-      swatch: 'linear-gradient(135deg, #0f2f22 0%, #40916c 100%)',
-      css: 'radial-gradient(ellipse at 18% 24%, rgba(82, 183, 136, 0.3) 0%, transparent 54%), radial-gradient(ellipse at 80% 76%, rgba(163, 230, 53, 0.14) 0%, transparent 50%), linear-gradient(155deg, #07130e 0%, #10261d 52%, #193729 100%)',
-      accents: { focus: '#74c69d', short: '#5eead4', long: '#93c5fd', flow: '#34d399', halo: '#52b788' }
+    sky: {
+      label: 'Sky',
+      gradientId: 'grad:theme-sky',
+      swatch: 'linear-gradient(135deg, #2f6fa8 0%, #8cc7f0 100%)',
+      css: 'radial-gradient(ellipse at 70% 24%, rgba(255, 240, 214, 0.22) 0%, transparent 50%), linear-gradient(170deg, #1c4870 0%, #336f9e 55%, #6b97b4 100%)',
+      accents: { focus: '#8cc7f0', short: '#a6dcc4', long: '#f4c98e', flow: '#9ad7f2', halo: '#b5daf5' }
     },
-    warmAmber: {
-      label: 'Warm Amber',
-      gradientId: 'grad:theme-warmAmber',
-      swatch: 'linear-gradient(135deg, #431407 0%, #ea580c 100%)',
-      css: 'radial-gradient(ellipse at 22% 24%, rgba(245, 158, 11, 0.28) 0%, transparent 52%), radial-gradient(ellipse at 82% 76%, rgba(234, 88, 12, 0.26) 0%, transparent 55%), linear-gradient(155deg, #120b09 0%, #241510 52%, #331c14 100%)',
-      accents: { focus: '#ff9b6a', short: '#5eead4', long: '#818cf8', flow: '#fbbf24', halo: '#f59e0b' }
+    harbour: {
+      label: 'Harbour',
+      gradientId: 'grad:theme-harbour',
+      swatch: 'linear-gradient(135deg, #8f3b2a 0%, #f4a274 100%)',
+      css: 'radial-gradient(ellipse at 76% 70%, rgba(255, 196, 140, 0.28) 0%, transparent 55%), linear-gradient(170deg, #22435a 0%, #6a4a44 58%, #b06e4c 100%)',
+      accents: { focus: '#f4a274', short: '#8fd3d9', long: '#f4cf7a', flow: '#f5b98d', halo: '#f6b48a' }
     },
-    nordicIce: {
-      label: 'Nordic Ice',
-      gradientId: 'grad:theme-nordicIce',
-      swatch: 'linear-gradient(135deg, #0c2238 0%, #0284c7 100%)',
-      css: 'radial-gradient(ellipse at 24% 22%, rgba(56, 189, 248, 0.3) 0%, transparent 54%), radial-gradient(ellipse at 78% 80%, rgba(129, 140, 248, 0.24) 0%, transparent 52%), linear-gradient(155deg, #070e18 0%, #0f1f33 52%, #152b44 100%)',
-      accents: { focus: '#7dd3fc', short: '#6ee7b7', long: '#a5b4fc', flow: '#38bdf8', halo: '#38bdf8' }
+    moss: {
+      label: 'Moss',
+      gradientId: 'grad:theme-moss',
+      swatch: 'linear-gradient(135deg, #2c4a2a 0%, #b0d184 100%)',
+      css: 'radial-gradient(ellipse at 30% 16%, rgba(230, 240, 170, 0.2) 0%, transparent 48%), linear-gradient(170deg, #14271e 0%, #22402b 55%, #4a6a37 100%)',
+      accents: { focus: '#b0d184', short: '#9ed6c3', long: '#e8c77f', flow: '#c2dd95', halo: '#9cc775' }
     },
-    sakuraDusk: {
-      label: 'Sakura Dusk',
-      gradientId: 'grad:theme-sakuraDusk',
-      swatch: 'linear-gradient(135deg, #3b102d 0%, #ec4899 100%)',
-      css: 'radial-gradient(ellipse at 22% 22%, rgba(244, 114, 182, 0.3) 0%, transparent 52%), radial-gradient(ellipse at 80% 78%, rgba(167, 139, 250, 0.26) 0%, transparent 55%), linear-gradient(155deg, #130914 0%, #261229 52%, #361938 100%)',
-      accents: { focus: '#f9a8d4', short: '#67e8f9', long: '#c4b5fd', flow: '#fb7185', halo: '#f472b6' }
+    lantern: {
+      label: 'Lantern',
+      gradientId: 'grad:theme-lantern',
+      swatch: 'linear-gradient(135deg, #1d2b33 0%, #f5b85c 100%)',
+      css: 'radial-gradient(ellipse at 28% 72%, rgba(245, 184, 92, 0.26) 0%, transparent 55%), linear-gradient(170deg, #0f171c 0%, #1a2830 55%, #29312f 100%)',
+      accents: { focus: '#f5b85c', short: '#9fd3c7', long: '#f2a37a', flow: '#f7cf7d', halo: '#f0a845' }
     }
+  };
+  /** Themes from before the storybook redesign, mapped to their closest new theme. */
+  const THEME_MIGRATION = {
+    midnightViolet: 'lantern',
+    matchaForest: 'moss',
+    warmAmber: 'harbour',
+    nordicIce: 'sky',
+    sakuraDusk: 'meadow'
   };
 
   /** 50 curated offline focus & mindfulness quotes. */
@@ -419,6 +489,9 @@
     'Stillness is where focus renews itself.'
   ];
 
+  /** 3 = the storybook redesign (painted scenes, paper/ink interface). */
+  const UI_VERSION = 3;
+
   /** Everything we persist in localStorage, with default values. */
   const DEFAULT_SETTINGS = {
     durations: { focus: 35, short: 5, long: 15 }, // minutes
@@ -431,7 +504,7 @@
     notifications: false,
     dim: 0.4,                  // background overlay darkness 0..0.85
     timerStyle: 'default',     // key in TIMER_STYLES
-    timerFont: 'light',        // key in TIMER_FONTS
+    timerFont: 'storybook',    // key in TIMER_FONTS
     minStreakMinutes: 25,      // minimum minutes in a focus session for streak
     mode: 'focus',             // last selected mode
     backgroundId: null,        // last selected background
@@ -447,16 +520,17 @@
     historyFilter: 'today',    // 'today' | '7days' | 'all'
     scratchpad: '',            // quick brain-dump scratchpad contents
     weatherEffect: 'none',     // key in WEATHER_EFFECTS
-    moodTheme: 'midnightViolet', // key in MOOD_THEMES
+    moodTheme: 'meadow',       // key in MOOD_THEMES
+    uiGrade: 'auto',           // 'auto' (follow the scene) | 'paper' | 'ink'
+    uiVersion: UI_VERSION,     // bumps once per redesign so older saves can be moved over
     userName: '',              // optional personalized greeting name
     quotesEnabled: true,       // show offline focus quotes corner pill
     zenMode: true,             // auto-hide peripheral UI after 5s idle while running
     breathingGuide: true,      // show 4-4-6 breathing ring during breaks
-    ambient: {
-      brown: { volume: 0, muted: true },
-      rain:  { volume: 0, muted: true },
-      waves: { volume: 0, muted: true }
-    }
+    ambient: AMBIENT_CHANNELS.reduce((acc, ch) => {
+      acc[ch] = { volume: 0, muted: true };   // { channel: { volume 0..1, muted } }
+      return acc;
+    }, {})
   };
 
   /** Built-in CSS gradients, used when no images are available. */
@@ -651,7 +725,22 @@
     }
     s.scratchpad = typeof s.scratchpad === 'string' ? s.scratchpad.slice(0, 10000) : '';
     if (!WEATHER_EFFECTS[s.weatherEffect]) s.weatherEffect = DEFAULT_SETTINGS.weatherEffect;
+    if (THEME_MIGRATION[s.moodTheme]) s.moodTheme = THEME_MIGRATION[s.moodTheme];
     if (!MOOD_THEMES[s.moodTheme]) s.moodTheme = DEFAULT_SETTINGS.moodTheme;
+    if (s.uiGrade !== 'paper' && s.uiGrade !== 'ink') s.uiGrade = 'auto';
+
+    // Storybook redesign: an existing save moves onto the new look once
+    // (your own uploaded image stays your background).
+    if (saved.uiVersion !== UI_VERSION) {
+      if (Object.keys(saved).length) {
+        const savedBg = typeof saved.backgroundId === 'string' ? saved.backgroundId : '';
+        if (savedBg.indexOf('user:') !== 0) s.backgroundId = 'scene:summerHill';
+        if (!saved.timerFont || saved.timerFont === 'light') s.timerFont = 'storybook';
+        // The old default theme becomes the one painted for Summer Hill; a theme you picked maps across.
+        if (!saved.moodTheme || saved.moodTheme === 'midnightViolet') s.moodTheme = DEFAULT_SETTINGS.moodTheme;
+      }
+      s.uiVersion = UI_VERSION;
+    }
     if (!CHIME_SOUNDS[s.chimeSound]) s.chimeSound = DEFAULT_SETTINGS.chimeSound;
     s.userName = typeof s.userName === 'string' ? s.userName.trim().slice(0, 32) : '';
     s.quotesEnabled = saved.quotesEnabled !== undefined ? Boolean(saved.quotesEnabled) : DEFAULT_SETTINGS.quotesEnabled;
@@ -871,22 +960,33 @@
      ------------------------------------------------------------------------ */
 
   const AMBIENT_MAX_GAIN = {
-    brown: 0.62,
-    rain:  0.55,
-    waves: 0.72
+    brown:   0.62,
+    rain:    0.55,
+    waves:   0.72,
+    thunder: 0.85,
+    stream:  0.6,
+    wind:    0.62,
+    birds:   0.55,
+    chimes:  0.6,
+    insects: 0.42,
+    fire:    0.75
   };
+  /** Channels whose sound is made of scheduled events rather than a loop. */
+  const AMBIENT_EVENT_CHANNELS = { birds: true, thunder: true, chimes: true };
 
   const ambientAudio = {
     masterGain: null,
     buffers: null,
     bufferSampleRate: 0,
+    extra: null,          // lazily built buffers for fire / stream / birds / thunder
+    extraSampleRate: 0,
     channels: {},
     needsGesture: false,
     gestureHandler: null,
 
-    _buildLoopedBuffer(ctx, fillSample) {
+    _buildLoopedBuffer(ctx, fillSample, seconds) {
       const sr = ctx.sampleRate;
-      const len = Math.floor(sr * 5);
+      const len = Math.floor(sr * (seconds || 5));
       const fadeLen = Math.min(Math.floor(sr * 0.12), Math.floor(len / 4));
       const raw = new Float32Array(len + fadeLen);
       for (let i = 0; i < raw.length; i++) raw[i] = fillSample(i);
@@ -945,12 +1045,370 @@
       this.buffers = { brown, pink, droplet };
     },
 
+    /** Cache for buffers that only some channels need (built on first use). */
+    _extraBuffers(ctx) {
+      if (!this.extra || this.extraSampleRate !== ctx.sampleRate) {
+        this.extra = {};
+        this.extraSampleRate = ctx.sampleRate;
+      }
+      return this.extra;
+    },
+
+    /** Fireplace crackle: sparse noise clicks with occasional bursts and bigger pops. */
+    _crackleBuffer(ctx) {
+      const ex = this._extraBuffers(ctx);
+      if (ex.crackle) return ex.crackle;
+      const sr = ctx.sampleRate;
+      let env = 0;
+      let decay = 0.99;
+      let burst = 0;
+      ex.crackle = this._buildLoopedBuffer(ctx, () => {
+        if (burst > 0) burst -= 1 / sr;
+        else if (Math.random() < 0.35 / sr) burst = 0.3 + Math.random() * 0.8;
+        const rate = burst > 0 ? 42 : 9; // crackles per second
+        if (Math.random() < rate / sr) {
+          const big = Math.random() < 0.12;
+          env = (big ? 0.7 : 0.25) + Math.random() * (big ? 0.3 : 0.5);
+          const tau = big ? 0.004 + Math.random() * 0.01 : 0.0004 + Math.random() * 0.0025;
+          decay = Math.exp(-1 / (sr * tau));
+        }
+        env *= decay;
+        return Math.max(-0.95, Math.min(0.95, (Math.random() * 2 - 1) * env));
+      }, 7);
+      return ex.crackle;
+    },
+
+    /** Babbling water: many tiny "bubble" resonances whose pitch rises, wrapped for a seamless loop. */
+    _bubbleBuffer(ctx) {
+      const ex = this._extraBuffers(ctx);
+      if (ex.bubbles) return ex.bubbles;
+      const sr = ctx.sampleRate;
+      const secs = 6;
+      const len = Math.floor(sr * secs);
+      const buf = ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+      let t = 0;
+      while (t < secs) {
+        t += Math.random() < 0.15 ? 0.05 + Math.random() * 0.12 : 0.004 + Math.random() * 0.03;
+        const dur = 0.006 + Math.random() * 0.03;
+        const f0 = 350 + Math.pow(Math.random(), 1.6) * 1500;
+        const amp = 0.08 + Math.random() * 0.22;
+        const start = Math.floor(t * sr);
+        const n = Math.floor(dur * sr);
+        let ph = 0;
+        for (let k = 0; k < n; k++) {
+          const x = k / n;
+          ph += (2 * Math.PI * f0 * (1 + 1.8 * x)) / sr;
+          d[(start + k) % len] += Math.sin(ph) * amp * Math.exp(-4 * x) * Math.min(1, k / (sr * 0.0015));
+        }
+      }
+      let peak = 0;
+      for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(d[i]));
+      if (peak > 0) {
+        const g = 0.9 / peak;
+        for (let i = 0; i < len; i++) d[i] *= g;
+      }
+      ex.bubbles = buf;
+      return buf;
+    },
+
+    /** A small library of synthesized bird phrases: chirps, trills and two-note whistles. */
+    _birdPhrases(ctx) {
+      const ex = this._extraBuffers(ctx);
+      if (ex.birds) return ex.birds;
+      const sr = ctx.sampleRate;
+      const list = [];
+      for (let p = 0; p < 8; p++) {
+        const type = p % 3;
+        const notes = [];
+        let t = 0.02;
+        const base = 2000 + Math.random() * 2600;
+        if (type === 0) {
+          const n = 2 + Math.floor(Math.random() * 4);
+          for (let i = 0; i < n; i++) {
+            const dur = 0.05 + Math.random() * 0.09;
+            const f0 = base * (0.9 + Math.random() * 0.25);
+            notes.push({ t, dur, f0, f1: f0 * (Math.random() < 0.6 ? 1.35 + Math.random() * 0.4 : 0.7), amp: 0.6 + Math.random() * 0.4 });
+            t += dur + 0.04 + Math.random() * 0.1;
+          }
+        } else if (type === 1) {
+          const n = 6 + Math.floor(Math.random() * 8);
+          const dur = 0.025 + Math.random() * 0.02;
+          const f0 = base * 1.1;
+          for (let i = 0; i < n; i++) {
+            notes.push({ t, dur, f0: f0 * (1 - i * 0.012), f1: f0 * 0.82, amp: 0.45 + 0.4 * Math.sin((Math.PI * i) / n) });
+            t += dur + 0.018;
+          }
+        } else {
+          const f0 = base * 0.7;
+          notes.push({ t, dur: 0.28 + Math.random() * 0.2, f0, f1: f0 * (1.1 + Math.random() * 0.3), amp: 0.7 });
+          t += 0.5;
+          notes.push({ t, dur: 0.22 + Math.random() * 0.15, f0: f0 * 1.2, f1: f0 * 0.95, amp: 0.55 });
+          t += 0.3;
+        }
+        const len = Math.ceil((t + 0.1) * sr);
+        const buf = ctx.createBuffer(1, len, sr);
+        const d = buf.getChannelData(0);
+        notes.forEach((nt) => {
+          const s0 = Math.floor(nt.t * sr);
+          const n = Math.floor(nt.dur * sr);
+          let ph = 0;
+          for (let k = 0; k < n && s0 + k < len; k++) {
+            const x = k / n;
+            const sm = x * x * (3 - 2 * x);
+            const f = (nt.f0 + (nt.f1 - nt.f0) * sm) * (1 + 0.03 * Math.sin((2 * Math.PI * 28 * k) / sr));
+            ph += (2 * Math.PI * f) / sr;
+            const env = Math.pow(Math.sin(Math.PI * x), 1.4);
+            d[s0 + k] += (Math.sin(ph) + 0.18 * Math.sin(2 * ph)) * env * nt.amp * 0.5;
+          }
+        });
+        list.push(buf);
+      }
+      ex.birds = list;
+      return list;
+    },
+
+    /** Three different distant thunder rolls (brown-noise rumbles with several swells). */
+    _thunderBuffers(ctx) {
+      const ex = this._extraBuffers(ctx);
+      if (ex.thunder) return ex.thunder;
+      const sr = ctx.sampleRate;
+      const list = [];
+      for (let v = 0; v < 3; v++) {
+        const secs = 6 + Math.random() * 3;
+        const len = Math.floor(sr * secs);
+        const buf = ctx.createBuffer(1, len, sr);
+        const d = buf.getChannelData(0);
+        const bumps = [];
+        let bt = 0.05;
+        const nb = 3 + Math.floor(Math.random() * 4);
+        for (let i = 0; i < nb; i++) {
+          bumps.push({ t: bt, a: (i === 0 ? 0.6 : 0.35) + Math.random() * 0.5, dec: 0.5 + Math.random() * 1.6 });
+          bt += 0.12 + Math.random() * 0.9;
+        }
+        let last = 0;
+        let peak = 0;
+        for (let i = 0; i < len; i++) {
+          const time = i / sr;
+          last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+          let env = 0;
+          for (let j = 0; j < bumps.length; j++) {
+            const bp = bumps[j];
+            if (time < bp.t) continue;
+            const dt = time - bp.t;
+            env += bp.a * (dt < 0.06 ? dt / 0.06 : Math.exp(-(dt - 0.06) / bp.dec));
+          }
+          env *= Math.min(1, (secs - time) / 1.2);
+          const val = last * env;
+          d[i] = val;
+          if (Math.abs(val) > peak) peak = Math.abs(val);
+        }
+        if (peak > 0) {
+          const g = 0.95 / peak;
+          for (let i = 0; i < len; i++) d[i] *= g;
+        }
+        list.push(buf);
+      }
+      ex.thunder = list;
+      return list;
+    },
+
+    /**
+     * Glass wind-chime strikes: five pentatonic pitches, each a bright fundamental with
+     * inharmonic overtones that ring out at different speeds (like a small glass bell).
+     */
+    _chimeStrikes(ctx) {
+      const ex = this._extraBuffers(ctx);
+      if (ex.chimes) return ex.chimes;
+      const sr = ctx.sampleRate;
+      const pitches = [1568, 1760, 2093, 2349, 2637];
+      const partials = [
+        { r: 1, a: 1, dec: 2.1 },
+        { r: 1.0012, a: 0.35, dec: 1.8 },  // a slightly detuned twin makes the ring shimmer
+        { r: 2.32, a: 0.42, dec: 1.05 },
+        { r: 4.25, a: 0.2, dec: 0.55 },
+        { r: 6.63, a: 0.1, dec: 0.3 }
+      ];
+      const list = pitches.map((f0) => {
+        const secs = 2.8;
+        const len = Math.floor(sr * secs);
+        const buf = ctx.createBuffer(1, len, sr);
+        const d = buf.getChannelData(0);
+        let peak = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          let v = 0;
+          for (let p = 0; p < partials.length; p++) {
+            const pa = partials[p];
+            v += Math.sin(2 * Math.PI * f0 * pa.r * t) * pa.a * Math.exp(-t / pa.dec);
+          }
+          // Soft 2 ms attack plus a tiny glassy tick at the strike
+          v *= Math.min(1, t / 0.002);
+          if (t < 0.004) v += (Math.random() * 2 - 1) * 0.25 * (1 - t / 0.004);
+          v *= Math.min(1, (secs - t) / 0.3);
+          d[i] = v;
+          if (Math.abs(v) > peak) peak = Math.abs(v);
+        }
+        if (peak > 0) {
+          const g = 0.9 / peak;
+          for (let i = 0; i < len; i++) d[i] *= g;
+        }
+        return buf;
+      });
+      ex.chimes = list;
+      return list;
+    },
+
+    /** Summer insects: a raspy cicada drone that swells and fades, plus cricket chirp trains. */
+    _insectBuffers(ctx) {
+      const ex = this._extraBuffers(ctx);
+      if (ex.insects) return ex.insects;
+      const sr = ctx.sampleRate;
+
+      // Cicada: pulsed noise (110 pulses/s) under one slow swell per 10 s loop (both loop seamlessly)
+      const cSecs = 10;
+      const cLen = Math.floor(sr * cSecs);
+      const cicada = ctx.createBuffer(1, cLen, sr);
+      const cd = cicada.getChannelData(0);
+      for (let i = 0; i < cLen; i++) {
+        const t = i / sr;
+        const pulse = Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * 110 * t), 3);
+        const swell = 0.2 + 0.8 * Math.pow(0.5 - 0.5 * Math.cos((2 * Math.PI * t) / cSecs), 2);
+        cd[i] = (Math.random() * 2 - 1) * pulse * swell * 0.9;
+      }
+
+      // Crickets: a chirp of four short tone pulses every 0.6 s
+      const kSecs = 6;
+      const kLen = Math.floor(sr * kSecs);
+      const cricket = ctx.createBuffer(1, kLen, sr);
+      const kd = cricket.getChannelData(0);
+      const f = 4400;
+      for (let c = 0; c < kSecs / 0.6; c++) {
+        for (let p = 0; p < 4; p++) {
+          const start = Math.floor((c * 0.6 + 0.05 + p * 0.038) * sr);
+          const n = Math.floor(0.016 * sr);
+          for (let k = 0; k < n && start + k < kLen; k++) {
+            const x = k / n;
+            const env = Math.pow(Math.sin(Math.PI * x), 2);
+            kd[start + k] += Math.sin((2 * Math.PI * f * (start + k)) / sr) * env * (p === 3 ? 0.35 : 0.5);
+          }
+        }
+      }
+
+      ex.insects = { cicada, cricket };
+      return ex.insects;
+    },
+
+    /** A breath of wind sets the chimes going: one to four strikes close together. */
+    _playChimes(ctx, entry) {
+      const strikes = this._chimeStrikes(ctx);
+      const n = 1 + Math.floor(Math.random() * Math.random() * 4.2);
+      let when = ctx.currentTime + 0.02;
+      const pan = Math.random() * 1.2 - 0.6;
+      for (let i = 0; i < n; i++) {
+        this._playOneShot(ctx, entry, strikes[Math.floor(Math.random() * strikes.length)], {
+          when,
+          rate: 0.985 + Math.random() * 0.03,
+          gain: (i === 0 ? 0.45 : 0.22) + Math.random() * 0.25,
+          pan: Math.max(-0.9, Math.min(0.9, pan + (Math.random() - 0.5) * 0.3)),
+          cutoff: 9500
+        });
+        when += 0.09 + Math.random() * 0.32;
+      }
+    },
+
+    /** One-shot voice routed into a channel's gain; cleans itself up when it ends. */
+    _playOneShot(ctx, entry, buffer, opts) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.playbackRate.value = opts.rate || 1;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = opts.cutoff || 8000;
+      lp.Q.value = 0.5;
+      const g = ctx.createGain();
+      g.gain.value = opts.gain || 0.5;
+      src.connect(lp);
+      lp.connect(g);
+      let panner = null;
+      if (typeof ctx.createStereoPanner === 'function') {
+        panner = ctx.createStereoPanner();
+        panner.pan.value = opts.pan || 0;
+        g.connect(panner);
+        panner.connect(entry.gain);
+      } else {
+        g.connect(entry.gain);
+      }
+      src.onended = () => {
+        [src, lp, g, panner].forEach((n) => { if (n) { try { n.disconnect(); } catch (_) {} } });
+      };
+      src.start(opts.when || ctx.currentTime);
+    },
+
+    _playBird(ctx, entry) {
+      const phrases = this._birdPhrases(ctx);
+      const pick = () => phrases[Math.floor(Math.random() * phrases.length)];
+      const now = ctx.currentTime + 0.02;
+      const near = Math.random() < 0.6;
+      this._playOneShot(ctx, entry, pick(), {
+        when: now,
+        rate: 0.88 + Math.random() * 0.3,
+        gain: near ? 0.5 + Math.random() * 0.35 : 0.18 + Math.random() * 0.15,
+        pan: Math.random() * 1.6 - 0.8,
+        cutoff: near ? 9000 : 3200
+      });
+      if (Math.random() < 0.3) {
+        // Another bird answers from further away
+        this._playOneShot(ctx, entry, pick(), {
+          when: now + 0.4 + Math.random() * 0.8,
+          rate: 0.9 + Math.random() * 0.25,
+          gain: 0.15 + Math.random() * 0.2,
+          pan: Math.random() * 1.6 - 0.8,
+          cutoff: 4000
+        });
+      }
+    },
+
+    _playThunder(ctx, entry) {
+      const rolls = this._thunderBuffers(ctx);
+      this._playOneShot(ctx, entry, rolls[Math.floor(Math.random() * rolls.length)], {
+        rate: 0.75 + Math.random() * 0.35,
+        gain: 0.5 + Math.random() * 0.5,
+        pan: Math.random() * 1.2 - 0.6,
+        cutoff: 180 + Math.random() * 500
+      });
+    },
+
+    /** Birds, chimes and thunder are event based: schedule the next call at a natural, random interval. */
+    _schedule(ctx, id, entry, first) {
+      clearTimeout(entry.schedTimer);
+      let delay;
+      if (id === 'birds') delay = first ? 0.4 : 0.7 + Math.random() * 3.2;
+      else if (id === 'chimes') delay = first ? 0.5 : 1.6 + Math.random() * 5.5;
+      else delay = first ? 1.5 : 10 + Math.random() * 22;
+      entry.schedTimer = setTimeout(() => {
+        entry.schedTimer = null;
+        if (this.channels[id] !== entry || entry.stopTimer) return;
+        try {
+          if (id === 'birds') this._playBird(ctx, entry);
+          else if (id === 'chimes') this._playChimes(ctx, entry);
+          else this._playThunder(ctx, entry);
+        } catch (e) {
+          console.warn('Ambient event failed:', e);
+        }
+        this._schedule(ctx, id, entry, false);
+      }, delay * 1000);
+    },
+
     _startChannel(ctx, id) {
       const existing = this.channels[id];
       if (existing) {
         if (existing.stopTimer) {
           clearTimeout(existing.stopTimer);
           existing.stopTimer = null;
+          if (AMBIENT_EVENT_CHANNELS[id] && !existing.schedTimer) {
+            this._schedule(ctx, id, existing, false);
+          }
         }
         return existing;
       }
@@ -1103,10 +1561,98 @@
           srcPink, srcBrown, pinkMix, brownMix, lp, swellGain,
           lfo1, lfo1Freq, lfo1Amp, lfo2, lfo2Freq, lfo2Amp
         );
+      } else {
+        // Small graph-building helpers for the newer channels
+        const loopSrc = (buffer, offset, rate) => {
+          const s = ctx.createBufferSource();
+          s.buffer = buffer;
+          s.loop = true;
+          if (rate) s.playbackRate.value = rate;
+          s.start(0, offset || 0);
+          stoppers.push(s);
+          allNodes.push(s);
+          return s;
+        };
+        const filter = (type, freq, q) => {
+          const f = ctx.createBiquadFilter();
+          f.type = type;
+          f.frequency.value = freq;
+          f.Q.value = q;
+          allNodes.push(f);
+          return f;
+        };
+        const gainNode = (value) => {
+          const g = ctx.createGain();
+          g.gain.value = value;
+          allNodes.push(g);
+          return g;
+        };
+        const lfoTo = (param, freq, depth) => {
+          const o = ctx.createOscillator();
+          o.type = 'sine';
+          o.frequency.value = freq;
+          const d = gainNode(depth);
+          o.connect(d);
+          d.connect(param);
+          o.start();
+          stoppers.push(o);
+          allNodes.push(o);
+        };
+        const chain = (nodes) => {
+          for (let i = 0; i < nodes.length - 1; i++) nodes[i].connect(nodes[i + 1]);
+          nodes[nodes.length - 1].connect(chGain);
+        };
+
+        if (id === 'fire') {
+          const roarGain = gainNode(0.5);
+          chain([loopSrc(this.buffers.brown, 0), filter('lowpass', 520, 0.5), roarGain]);
+          lfoTo(roarGain.gain, 0.23, 0.16);
+          chain([loopSrc(this.buffers.pink, 1.7), filter('bandpass', 2600, 0.8), gainNode(0.05)]);
+          chain([loopSrc(this._crackleBuffer(ctx), 0), filter('highpass', 750, 0.6), filter('lowpass', 7000, 0.5), gainNode(0.6)]);
+        } else if (id === 'wind') {
+          const bp = filter('bandpass', 480, 0.8);
+          const gust = gainNode(0.6);
+          chain([loopSrc(this.buffers.pink, 0), bp, filter('lowpass', 1600, 0.5), gust]);
+          lfoTo(bp.frequency, 0.05, 260);
+          lfoTo(bp.frequency, 0.13, 110);
+          lfoTo(gust.gain, 0.083, 0.28);
+          lfoTo(gust.gain, 0.031, 0.12);
+          const whistle = filter('bandpass', 1100, 7);
+          chain([loopSrc(this.buffers.pink, 2.3), whistle, gainNode(0.3)]);
+          lfoTo(whistle.frequency, 0.07, 380);
+        } else if (id === 'stream') {
+          const bed = gainNode(0.32);
+          chain([loopSrc(this.buffers.pink, 0.9), filter('highpass', 350, 0.6), filter('lowpass', 4200, 0.5), bed]);
+          lfoTo(bed.gain, 0.4, 0.08);
+          const bubbles = this._bubbleBuffer(ctx);
+          chain([loopSrc(bubbles, 0), filter('bandpass', 1100, 0.45), gainNode(0.55)]);
+          chain([loopSrc(bubbles, 2.1, 0.83), filter('bandpass', 900, 0.5), gainNode(0.35)]);
+        } else if (id === 'birds') {
+          // Faint leafy air bed; the birds themselves are scheduled one-shots
+          chain([loopSrc(this.buffers.pink, 3.1), filter('highpass', 1800, 0.5), gainNode(0.025)]);
+          this._birdPhrases(ctx);
+        } else if (id === 'thunder') {
+          // Very low, distant rumble bed between the scheduled thunder rolls
+          chain([loopSrc(this.buffers.brown, 2.4), filter('lowpass', 120, 0.5), gainNode(0.14)]);
+          this._thunderBuffers(ctx);
+        } else if (id === 'chimes') {
+          // A faint breeze under the scheduled glass strikes
+          const breeze = gainNode(0.035);
+          chain([loopSrc(this.buffers.pink, 1.3), filter('bandpass', 700, 0.7), breeze]);
+          lfoTo(breeze.gain, 0.09, 0.02);
+          this._chimeStrikes(ctx);
+        } else if (id === 'insects') {
+          const bugs = this._insectBuffers(ctx);
+          chain([loopSrc(bugs.cicada, 0), filter('bandpass', 5200, 2.2), filter('lowpass', 7500, 0.5), gainNode(0.5)]);
+          chain([loopSrc(bugs.cicada, 4.3, 0.93), filter('bandpass', 4100, 2.5), filter('lowpass', 7000, 0.5), gainNode(0.3)]);
+          chain([loopSrc(bugs.cricket, 0), filter('bandpass', 4400, 4), gainNode(0.32)]);
+          chain([loopSrc(bugs.cricket, 2.2, 0.91), filter('bandpass', 4000, 4), gainNode(0.2)]);
+        }
       }
 
-      const entry = { gain: chGain, stoppers, allNodes, stopTimer: null };
+      const entry = { gain: chGain, stoppers, allNodes, stopTimer: null, schedTimer: null };
       this.channels[id] = entry;
+      if (AMBIENT_EVENT_CHANNELS[id]) this._schedule(ctx, id, entry, true);
       return entry;
     },
 
@@ -1114,6 +1660,8 @@
       const entry = this.channels[id];
       if (!entry || !sound.ctx) return;
       if (entry.stopTimer) clearTimeout(entry.stopTimer);
+      clearTimeout(entry.schedTimer);
+      entry.schedTimer = null;
       entry.gain.gain.setTargetAtTime(0, sound.ctx.currentTime, 0.04);
       entry.stopTimer = setTimeout(() => {
         entry.stoppers.forEach((n) => { try { n.stop(); } catch (_) {} });
@@ -1316,6 +1864,27 @@
             color: tints[i % tints.length]
           });
         }
+      } else if (effect === 'leaves') {
+        // Summer leaves carried on a steady breeze, each with a darker midrib
+        const greens = [['#8fbf5a', '#5f8f3a'], ['#a9cf6b', '#6f9a3f'], ['#cfd77a', '#8f9a45'], ['#e0b45c', '#a77a33']];
+        for (let i = 0; i < 26; i++) {
+          const g = greens[i % greens.length];
+          list.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            size: 6 + Math.random() * 6,
+            vy: 28 + Math.random() * 30,
+            vx: 46 + Math.random() * 46,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 2.2,
+            phase: Math.random() * Math.PI * 2,
+            flipPhase: Math.random() * Math.PI * 2,
+            flipSpeed: 1.2 + Math.random() * 1.6,
+            alpha: 0.55 + Math.random() * 0.35,
+            color: g[0],
+            vein: g[1]
+          });
+        }
       }
       this.particles = list;
     },
@@ -1420,6 +1989,47 @@
           ctx.bezierCurveTo(s * 0.9, -s * 0.55, s * 0.85, s * 0.65, 0, s);
           ctx.bezierCurveTo(-s * 0.85, s * 0.65, -s * 0.9, -s * 0.55, 0, -s);
           ctx.fill();
+          ctx.restore();
+        }
+      } else if (this.effect === 'leaves') {
+        ctx.lineCap = 'round';
+        for (let i = 0; i < list.length; i++) {
+          const p = list[i];
+          // Gusts: the whole field speeds up and slows down together
+          const gust = 0.75 + 0.45 * Math.sin(tSec * 0.35 + p.phase * 0.15);
+          const sway = Math.sin(tSec * 1.3 + p.phase) * 22;
+          p.x += (p.vx * gust + sway) * dt;
+          p.y += (p.vy + Math.cos(tSec * 0.9 + p.phase) * 14) * dt;
+          p.angle += p.spin * dt;
+          p.flipPhase += p.flipSpeed * dt;
+
+          if (p.y > h + 24) {
+            p.y = -24;
+            p.x = Math.random() * w * 0.8 - w * 0.1;
+          }
+          if (p.x > w + 24) {
+            p.x = -24;
+            p.y = Math.random() * h * 0.7;
+          }
+
+          const s = p.size;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.angle);
+          ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(p.flipPhase)), 1);
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.quadraticCurveTo(s * 0.7, -s * 0.15, 0, s);
+          ctx.quadraticCurveTo(-s * 0.7, -s * 0.15, 0, -s);
+          ctx.fill();
+          ctx.strokeStyle = p.vein;
+          ctx.lineWidth = Math.max(0.8, s * 0.09);
+          ctx.beginPath();
+          ctx.moveTo(0, -s * 0.8);
+          ctx.lineTo(0, s * 1.15);
+          ctx.stroke();
           ctx.restore();
         }
       }
@@ -1931,6 +2541,14 @@
      To add a new font later: add one @font-face rule + one entry here.
      ------------------------------------------------------------------------ */
   const TIMER_FONTS = {
+    storybook: {
+      label: 'Storybook',
+      family: '"Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif',
+      weight: 480,
+      style: 'normal',
+      stretch: 'normal',
+      letterSpacing: '-0.02em'
+    },
     bold: {
       label: 'Default Bold',
       family: '"TimerFont-DefaultBold", "Inter", "Plus Jakarta Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif',
@@ -3256,6 +3874,7 @@
     recordSession('flow', wholeMinutes);
     cycleQuote(true);
     render();
+    celebrate();
     toast('Flow finished! +' + wholeMinutes + 'm added');
   }
 
@@ -3311,6 +3930,7 @@
 
       next = settings.completedFocus % settings.longBreakInterval === 0 ? 'long' : 'short';
       auto = settings.autoStartBreaks;
+      celebrate();
       notify('Focus session complete', next === 'long' ? 'Time for a long break.' : 'Time for a short break.');
       toast('Nice work! ' + (next === 'long' ? 'Time for a long break.' : 'Time for a short break.'));
     } else {
@@ -3341,19 +3961,79 @@
   let zenIdleTimer = null;
 
   function updateGreetingClock() {
-    if (!els.liveClock || !els.greetingText) return;
+    if (!els.liveClock) return;
     const now = new Date();
     const clockStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     if (els.liveClock.textContent !== clockStr) {
       els.liveClock.textContent = clockStr;
     }
+    if (els.liveDate) {
+      const dateStr = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      if (els.liveDate.textContent !== dateStr) els.liveDate.textContent = dateStr;
+    }
     const h = now.getHours();
-    const base = h < 12 ? 'Good morning' : (h < 18 ? 'Good afternoon' : 'Good evening');
+    const base = h < 5 ? 'Good night' : (h < 12 ? 'Good morning' : (h < 18 ? 'Good afternoon' : 'Good evening'));
     const name = settings && settings.userName ? settings.userName.trim() : '';
     const greetingStr = name ? (base + ', ' + name) : base;
-    if (els.greetingText.textContent !== greetingStr) {
-      els.greetingText.textContent = greetingStr;
+    // Big hero greeting (tall screens) and the compact pill version (short screens)
+    [els.greetingText, els.greetingPill].forEach((el) => {
+      if (el && el.textContent !== greetingStr) el.textContent = greetingStr;
+    });
+  }
+
+  /** Short celebratory burst around the timer when a focus session is completed. */
+  function celebrate() {
+    if (document.hidden || !els.timerStage) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = els.timerStage.getBoundingClientRect();
+    const wrap = document.createElement('div');
+    wrap.className = 'celebrate';
+    wrap.setAttribute('aria-hidden', 'true');
+    wrap.style.left = (rect.left + rect.width / 2) + 'px';
+    wrap.style.top = (rect.top + rect.height / 2) + 'px';
+    const ring = document.createElement('span');
+    ring.className = 'celebrate-ring';
+    wrap.appendChild(ring);
+    // Leaves and petals: theme accent, spring greens, a petal pink and warm cream
+    const colors = ['var(--accent)', '#9cc96a', '#f6b9c4', '#fff6dc', '#c8dc7c', 'var(--theme-accent-long)'];
+    const reach = Math.max(140, Math.min(window.innerWidth, window.innerHeight) * 0.3);
+    for (let i = 0; i < 28; i++) {
+      const p = document.createElement('span');
+      p.className = 'celebrate-p';
+      const ang = (i / 28) * Math.PI * 2 + Math.random() * 0.4;
+      const dist = reach * (0.45 + Math.random() * 0.6);
+      p.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * dist * 0.8).toFixed(1) + 'px');
+      p.style.setProperty('--s', (9 + Math.random() * 9).toFixed(1) + 'px');
+      p.style.setProperty('--r', Math.round((Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 160)) + 'deg');
+      p.style.setProperty('--c', colors[i % colors.length]);
+      p.style.animationDelay = Math.round(Math.random() * 140) + 'ms';
+      wrap.appendChild(p);
     }
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 2000);
+  }
+
+  let lastCycleDotsKey = '';
+
+  /** Dots under the timer: progress through the current long-break cycle. */
+  function renderCycleDots(completed) {
+    if (!els.cycleDots) return;
+    const interval = Math.max(2, settings.longBreakInterval || 4);
+    let filled = completed % interval;
+    if (filled === 0 && completed > 0 && timer.mode === 'long') filled = interval;
+    const current = timer.mode === 'focus' ? filled : -1;
+    const key = interval + ':' + filled + ':' + current;
+    if (key === lastCycleDotsKey) return;
+    lastCycleDotsKey = key;
+    els.cycleDots.textContent = '';
+    for (let i = 0; i < interval; i++) {
+      const dot = document.createElement('i');
+      if (i < filled) dot.className = 'done';
+      else if (i === current) dot.className = 'current';
+      els.cycleDots.appendChild(dot);
+    }
+    els.cycleDots.title = filled + ' of ' + interval + ' focus sessions until a long break';
   }
 
   function syncQuoteUI() {
@@ -3590,7 +4270,14 @@
     }
 
     // Start / Pause / Resume label & Finish Flow button
-    els.startBtn.textContent = timer.running ? 'Pause' : (isIdle() ? 'Start' : 'Resume');
+    const startWhat = timer.mode === 'focus' ? 'Start focus' : (timer.mode === 'flow' ? 'Start flow' : 'Start break');
+    const startText = timer.running ? 'Pause' : (isIdle() ? startWhat : 'Resume');
+    if (els.startLabel) {
+      if (els.startLabel.textContent !== startText) els.startLabel.textContent = startText;
+    } else {
+      els.startBtn.textContent = startText;
+    }
+    els.startBtn.classList.toggle('is-running', timer.running);
     if (els.finishFlowBtn) {
       els.finishFlowBtn.hidden = !isFlow;
       els.finishFlowBtn.disabled = isFlow && !timer.running && timer.elapsedMs === 0;
@@ -3621,9 +4308,12 @@
 
     // Status line
     const n = settings.completedFocus;
-    els.status.textContent = timer.mode === 'focus'
+    const statusStr = timer.mode === 'focus'
       ? '#' + (n + 1) + ' · ' + MODES.focus.status
       : MODES[timer.mode].status + (n > 0 ? ' · ' + n + ' done today' : '');
+    const statusTarget = els.statusText || els.status;
+    if (statusTarget.textContent !== statusStr) statusTarget.textContent = statusStr;
+    renderCycleDots(n);
 
     // Estimated cycle finish time (hidden in open-ended Flow mode)
     if (els.finishEstimate) {
@@ -3765,6 +4455,90 @@
     };
   }
 
+  /** Animated canvas scenes from scenes.js (empty if that file is missing). */
+  let sceneEngine = null;
+  function sceneItems() {
+    const S = window.FocusScenes;
+    if (!sceneEngine || !S || !Array.isArray(S.list)) return [];
+    return S.list.map((s) => ({
+      id: 'scene:' + s.id,
+      sceneId: s.id,
+      name: s.name,
+      grade: s.grade === 'paper' ? 'paper' : 'ink',
+      source: 'scene',
+      kind: 'scene',
+      deletable: false
+    }));
+  }
+
+  /**
+   * Interface grade: "paper" (cream surfaces, ink text) for bright day scenes,
+   * "ink" (dark glass, cream text) for everything else — unless Settings forces one.
+   */
+  const UI_GRADES = {
+    auto:  { label: 'Auto',  icon: '◐' },
+    paper: { label: 'Paper', icon: '☀' },
+    ink:   { label: 'Ink',   icon: '☾' }
+  };
+  let sceneGrade = 'ink';
+  function applyGrade() {
+    const choice = settings ? settings.uiGrade : 'auto';
+    const grade = choice === 'paper' || choice === 'ink' ? choice : sceneGrade;
+    if (document.body.dataset.grade !== grade) document.body.dataset.grade = grade;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', grade === 'paper' ? '#f6f1e3' : '#18211f');
+  }
+
+  function buildGradePicker() {
+    if (!els.gradePicker) return;
+    els.gradePicker.innerHTML = '';
+    const keys = Object.keys(UI_GRADES);
+    keys.forEach((id) => {
+      const def = UI_GRADES[id];
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'weather-chip';
+      chip.dataset.grade = id;
+      chip.setAttribute('role', 'radio');
+      chip.setAttribute('aria-checked', 'false');
+      const icon = document.createElement('span');
+      icon.className = 'weather-chip-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.textContent = def.icon;
+      const label = document.createElement('span');
+      label.className = 'weather-chip-label';
+      label.textContent = def.label;
+      chip.append(icon, label);
+      chip.addEventListener('click', () => setUiGrade(id));
+      chip.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        const delta = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+        const nextId = keys[(keys.indexOf(id) + delta + keys.length) % keys.length];
+        setUiGrade(nextId);
+        const nextBtn = els.gradePicker.querySelector('[data-grade="' + nextId + '"]');
+        if (nextBtn) nextBtn.focus();
+      });
+      els.gradePicker.appendChild(chip);
+    });
+  }
+
+  function updateGradePickerSelection() {
+    if (!els.gradePicker) return;
+    Array.from(els.gradePicker.querySelectorAll('.weather-chip')).forEach((chip) => {
+      const active = chip.dataset.grade === settings.uiGrade;
+      chip.classList.toggle('selected', active);
+      chip.setAttribute('aria-checked', String(active));
+    });
+  }
+
+  function setUiGrade(id) {
+    settings.uiGrade = UI_GRADES[id] ? id : 'auto';
+    saveSettings();
+    applyGrade();
+    updateGradePickerSelection();
+  }
+
   function gradientItems() {
     const themeGrads = Object.keys(MOOD_THEMES).map((id) => {
       const t = MOOD_THEMES[id];
@@ -3776,9 +4550,9 @@
     return themeGrads.concat(classicGrads);
   }
 
-  /** Background to use when nothing (valid) is selected: defaults first, then your images, then active theme gradient. */
+  /** Background to use when nothing (valid) is selected: folder images, then living scenes, your images, theme gradient. */
   function pickFallback(excludeId) {
-    const order = ['default', 'user', 'gradient'];
+    const order = ['default', 'scene', 'user', 'gradient'];
     for (const source of order) {
       if (source === 'gradient' && settings && MOOD_THEMES[settings.moodTheme]) {
         const themeGradId = MOOD_THEMES[settings.moodTheme].gradientId;
@@ -3803,6 +4577,20 @@
   function showBackground(item) {
     const token = ++bg.token;
 
+    if (item.kind === 'scene') {
+      // Living scene: fade the canvas in over the image layers, then hide them
+      if (sceneEngine && sceneEngine.show(item.sceneId)) {
+        bg.layers[bg.active].classList.remove('visible');
+        bg.shownId = item.id;
+        document.body.dataset.bgKind = 'scene';
+        sceneGrade = item.grade === 'paper' ? 'paper' : 'ink';
+        applyGrade();
+      } else if (!bg.shownId) {
+        showBackground(gradientItems()[0]);
+      }
+      return;
+    }
+
     const swap = () => {
       if (token !== bg.token) return; // a newer selection won, so skip this one
       const next = bg.layers[1 - bg.active];
@@ -3812,6 +4600,11 @@
       current.classList.remove('visible');
       bg.active = 1 - bg.active;
       bg.shownId = item.id;
+      document.body.dataset.bgKind = item.kind;
+      if (sceneEngine) sceneEngine.hide();
+      // Photos and gradients can be any brightness: dark glass reads on all of them
+      sceneGrade = 'ink';
+      applyGrade();
     };
 
     if (item.kind === 'gradient') {
@@ -3844,6 +4637,7 @@
       t.classList.toggle('selected', t.dataset.id === id);
     });
     if (bg.shownId !== id) showBackground(item);
+    updateSpacesSelection();
   }
 
   /** Build one thumbnail element. */
@@ -3858,6 +4652,17 @@
 
     if (item.kind === 'gradient') {
       el.style.backgroundImage = item.css;
+    } else if (item.kind === 'scene') {
+      el.classList.add('scene');
+      if (window.FocusScenes && window.FocusScenes.thumbnailAsync) {
+        window.FocusScenes.thumbnailAsync(item.sceneId, (url) => {
+          if (url) el.style.backgroundImage = 'url("' + url + '")';
+        });
+      }
+      const live = document.createElement('span');
+      live.className = 'thumb-live';
+      live.textContent = 'Live';
+      el.appendChild(live);
     } else {
       const img = document.createElement('img');
       img.alt = '';
@@ -3901,18 +4706,114 @@
   /** Re-render all three gallery sections. */
   function renderGallery() {
     const containers = {
+      scene: els.galleryScenes,
       user: els.galleryUser,
       default: els.galleryDefault,
       gradient: els.galleryGradients
     };
-    Object.keys(containers).forEach((k) => { containers[k].textContent = ''; });
-
-    const frag = { user: document.createDocumentFragment(), default: document.createDocumentFragment(), gradient: document.createDocumentFragment() };
-    bg.items.forEach((item) => frag[item.source].appendChild(createThumb(item)));
-    Object.keys(containers).forEach((k) => containers[k].appendChild(frag[k]));
+    const frag = {};
+    Object.keys(containers).forEach((k) => {
+      if (containers[k]) containers[k].textContent = '';
+      frag[k] = document.createDocumentFragment();
+    });
+    bg.items.forEach((item) => {
+      if (frag[item.source]) frag[item.source].appendChild(createThumb(item));
+    });
+    Object.keys(containers).forEach((k) => {
+      if (containers[k]) containers[k].appendChild(frag[k]);
+    });
 
     els.userEmpty.hidden = bg.items.some((i) => i.source === 'user');
     els.defaultEmpty.hidden = bg.items.some((i) => i.source === 'default');
+    if (els.scenesSection) els.scenesSection.hidden = !bg.items.some((i) => i.source === 'scene');
+  }
+
+  /* ---------- Spaces (scene + weather + mood + sound mix presets) ---------- */
+
+  function buildSpaces() {
+    if (!els.spacesGrid) return;
+    els.spacesGrid.textContent = '';
+    const S = window.FocusScenes;
+    if (!sceneEngine || !S) {
+      if (els.spacesSection) els.spacesSection.hidden = true;
+      return;
+    }
+    SPACES.forEach((sp) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'space-card';
+      card.dataset.space = sp.id;
+      card.setAttribute('aria-pressed', 'false');
+
+      const art = document.createElement('span');
+      art.className = 'space-art';
+      art.setAttribute('aria-hidden', 'true');
+      if (S.thumbnailAsync) {
+        S.thumbnailAsync(sp.scene, (url) => {
+          if (url) art.style.backgroundImage = 'url("' + url + '")';
+        });
+      }
+
+      const info = document.createElement('span');
+      info.className = 'space-info';
+      const name = document.createElement('span');
+      name.className = 'space-name';
+      name.textContent = sp.name;
+      const desc = document.createElement('span');
+      desc.className = 'space-desc';
+      desc.textContent = sp.desc;
+      const chips = document.createElement('span');
+      chips.className = 'space-sounds';
+      Object.keys(sp.sounds).forEach((ch) => {
+        if (!AMBIENT_SOUNDS[ch]) return;
+        const icon = document.createElement('span');
+        icon.className = 'space-sound';
+        icon.title = AMBIENT_SOUNDS[ch].label;
+        icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + AMBIENT_SOUNDS[ch].icon + '</svg>';
+        chips.appendChild(icon);
+      });
+      info.append(name, desc, chips);
+      card.append(art, info);
+      card.addEventListener('click', () => applySpace(sp.id));
+      els.spacesGrid.appendChild(card);
+    });
+    updateSpacesSelection();
+  }
+
+  function updateSpacesSelection() {
+    if (!els.spacesGrid || !settings) return;
+    els.spacesGrid.querySelectorAll('.space-card').forEach((card) => {
+      const sp = SPACES.find((s) => s.id === card.dataset.space);
+      const on = Boolean(sp && settings.backgroundId === 'scene:' + sp.scene && settings.moodTheme === sp.theme);
+      card.classList.toggle('selected', on);
+      card.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function applySpace(id) {
+    const sp = SPACES.find((s) => s.id === id);
+    if (!sp || !bg.items.some((i) => i.id === 'scene:' + sp.scene)) return;
+    sound.unlock(); // inside a click: a good moment to allow audio
+    if (MOOD_THEMES[sp.theme]) {
+      setMoodTheme(sp.theme, false);
+      settings.moodTheme = sp.theme;
+    }
+    setWeatherEffect(sp.weather, true);
+    AMBIENT_CHANNELS.forEach((ch) => {
+      const entry = settings.ambient[ch];
+      if (!entry) return;
+      const vol = sp.sounds[ch];
+      if (vol) {
+        entry.volume = vol;
+        entry.muted = false;
+      } else {
+        entry.muted = true;
+      }
+    });
+    saveSettings();
+    ambientAudio.sync(true);
+    selectBackground('scene:' + sp.scene);
+    toast(sp.name + ' · space applied');
   }
 
   /** Save the chosen files to IndexedDB and add them to the gallery. */
@@ -4022,7 +4923,7 @@
     const savedIsUserImage = typeof savedId === 'string' && savedId.indexOf('user:') === 0;
 
     // Step 1: built-in sources, available immediately
-    bg.items = [].concat(defaultItems(), gradientItems());
+    bg.items = [].concat(defaultItems(), sceneItems(), gradientItems());
     const savedBuiltIn = bg.items.find((i) => i.id === savedId);
     if (savedBuiltIn) {
       selectBackground(savedBuiltIn.id);
@@ -4121,36 +5022,84 @@
     }
   }
 
+  /** Build one tile per sound in AMBIENT_SOUNDS (toggle button + volume slider). */
+  function buildAmbientGrid() {
+    if (!els.ambientGrid) return;
+    els.ambientGrid.textContent = '';
+    const frag = document.createDocumentFragment();
+    AMBIENT_CHANNELS.forEach((ch) => {
+      const def = AMBIENT_SOUNDS[ch];
+      const tile = document.createElement('div');
+      tile.className = 'sound-tile';
+      tile.dataset.ambientRow = ch;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sound-toggle';
+      btn.dataset.ambientMute = ch;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', 'Toggle ' + def.label);
+      btn.innerHTML =
+        '<span class="sound-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + def.icon + '</svg></span>' +
+        '<span class="sound-text"><span class="sound-name"></span><span class="sound-sub"></span></span>' +
+        '<span class="sound-eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+      btn.querySelector('.sound-name').textContent = def.label;
+      btn.querySelector('.sound-sub').textContent = def.sub;
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'sound-slider';
+      slider.min = '0';
+      slider.max = '100';
+      slider.step = '1';
+      slider.value = '0';
+      slider.dataset.ambientVol = ch;
+      slider.setAttribute('aria-label', def.label + ' volume');
+
+      tile.append(btn, slider);
+      frag.appendChild(tile);
+    });
+    els.ambientGrid.appendChild(frag);
+
+    els.ambientGrid.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-ambient-mute]') : null;
+      if (btn) toggleAmbientMute(btn.dataset.ambientMute);
+    });
+    els.ambientGrid.addEventListener('input', (e) => {
+      const el = e.target;
+      if (el && el.dataset && el.dataset.ambientVol) setAmbientChannelVolume(el.dataset.ambientVol, el.value);
+    });
+  }
+
   function syncAmbientUI() {
     if (!settings || !settings.ambient) return;
     let activeCount = 0;
 
     AMBIENT_CHANNELS.forEach((ch) => {
-      const cap = ch.charAt(0).toUpperCase() + ch.slice(1);
       const entry = settings.ambient[ch] || { volume: 0, muted: true };
       const pct = Math.round((entry.volume || 0) * 100);
       const isMuted = Boolean(entry.muted) || pct <= 0;
-      const isPlaying = !isMuted && pct > 0;
+      const isPlaying = !isMuted;
       if (isPlaying) activeCount += 1;
 
-      const muteBtn = els['ambientMute' + cap];
-      const volInput = els['ambientVol' + cap];
-      const valEl = els['ambientVal' + cap];
-      const row = els.ambientPanel ? els.ambientPanel.querySelector('[data-ambient-row="' + ch + '"]') : null;
-
-      if (volInput && volInput.value !== String(pct)) volInput.value = String(pct);
-      if (valEl) valEl.textContent = pct + '%';
-      if (muteBtn) {
-        muteBtn.classList.toggle('muted', isMuted);
-        muteBtn.setAttribute('aria-pressed', String(isMuted));
+      const tile = els.ambientGrid ? els.ambientGrid.querySelector('[data-ambient-row="' + ch + '"]') : null;
+      if (!tile) return;
+      const btn = tile.querySelector('.sound-toggle');
+      const slider = tile.querySelector('.sound-slider');
+      if (slider) {
+        if (slider.value !== String(pct)) slider.value = String(pct);
+        slider.style.setProperty('--val', pct + '%');
+        slider.setAttribute('aria-valuetext', pct + '%');
       }
-      if (row) {
-        row.classList.toggle('muted', isMuted);
-        row.classList.toggle('active', isPlaying);
-      }
+      if (btn) btn.setAttribute('aria-pressed', String(isPlaying));
+      tile.classList.toggle('muted', isMuted);
+      tile.classList.toggle('active', isPlaying);
     });
 
     const anyActive = activeCount > 0;
+    if (els.ambientPanel) {
+      els.ambientPanel.classList.toggle('needs-gesture', anyActive && ambientAudio.needsGesture);
+    }
     if (els.openAmbient) {
       els.openAmbient.classList.toggle('playing', anyActive && !ambientAudio.needsGesture);
     }
@@ -4185,7 +5134,8 @@
       }
       if (ambientAudio.needsGesture) ambientAudio.sync(true);
       setTimeout(() => {
-        if (els.ambientMuteBrown) els.ambientMuteBrown.focus({ preventScroll: true });
+        const first = els.ambientGrid ? els.ambientGrid.querySelector('.sound-toggle') : null;
+        if (first) first.focus({ preventScroll: true });
       }, 30);
     } else {
       els.ambientPanel.hidden = true;
@@ -4509,6 +5459,7 @@
       }
     }
     updateThemePickerSelection(key);
+    updateSpacesSelection();
   }
 
   function buildThemePicker() {
@@ -4588,6 +5539,8 @@
     updateWeatherPickerSelection(settings.weatherEffect);
     updateChimePickerSelection(settings.chimeSound);
     updateThemePickerSelection(settings.moodTheme);
+    updateGradePickerSelection();
+    applyGrade();
     syncFocusTaskUI();
     syncScratchpadUI();
     syncAmbientUI();
@@ -4845,10 +5798,9 @@
       'timerStage', 'progressWrap', 'progressBar', 'startBtn', 'finishFlowBtn', 'resetBtn', 'status', 'finishEstimate', 'scrim', 'toast',
       'streakBadge', 'streakCount', 'streakDetail',
       'focusTaskBar', 'focusTaskDone', 'focusTaskInput', 'focusTaskClear', 'purposeChips',
-      'openAmbient', 'ambientPanel', 'ambientStatus', 'ambientMuteAll', 'ambientClose',
-      'ambientMuteBrown', 'ambientVolBrown', 'ambientValBrown',
-      'ambientMuteRain', 'ambientVolRain', 'ambientValRain',
-      'ambientMuteWaves', 'ambientVolWaves', 'ambientValWaves',
+      'openAmbient', 'ambientPanel', 'ambientStatus', 'ambientMuteAll', 'ambientClose', 'ambientGrid',
+      'liveDate', 'greetingPill', 'statusText', 'cycleDots', 'startLabel', 'gradePicker',
+      'sceneCanvas', 'galleryScenes', 'scenesSection', 'spacesSection', 'spacesGrid',
       'openScratchpad', 'scratchpadPanel', 'scratchpadInput', 'scratchpadStatus', 'scratchpadClear', 'scratchpadClose',
       'openSettings', 'openBackgrounds', 'openGarden', 'openHistory', 'toggleFullscreen',
       'settingsPanel', 'backgroundsPanel', 'gardenPanel', 'historyPanel', 'stylePicker', 'fontPicker',
@@ -4928,13 +5880,6 @@
     if (els.ambientMuteAll) {
       els.ambientMuteAll.addEventListener('click', muteAllAmbient);
     }
-    AMBIENT_CHANNELS.forEach((ch) => {
-      const cap = ch.charAt(0).toUpperCase() + ch.slice(1);
-      const volEl = els['ambientVol' + cap];
-      const muteEl = els['ambientMute' + cap];
-      if (volEl) volEl.addEventListener('input', () => setAmbientChannelVolume(ch, volEl.value));
-      if (muteEl) muteEl.addEventListener('click', () => toggleAmbientMute(ch));
-    });
 
     if (els.focusTaskInput) {
       els.focusTaskInput.addEventListener('input', () => {
@@ -5111,12 +6056,24 @@
     historyLog = loadHistory();
     cacheElements();
     weatherOverlay.init(els.weatherCanvas);
+    if (window.FocusScenes && els.sceneCanvas) {
+      try {
+        sceneEngine = window.FocusScenes.create(els.sceneCanvas);
+      } catch (e) {
+        console.warn('Living scenes unavailable:', e);
+        sceneEngine = null;
+      }
+    }
+    buildAmbientGrid();
+    buildSpaces();
     buildStylePicker();
     buildFontPicker();
     buildSpeciesPicker();
     buildWeatherPicker();
     buildChimePicker();
     buildThemePicker();
+    buildGradePicker();
+    applyGrade();
     populateForm();
     bindMainControls();
     bindSettingsForm();

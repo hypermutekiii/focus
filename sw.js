@@ -3,12 +3,13 @@
    Works 100% offline with network-first updates so bug fixes roll out cleanly.
    ========================================================================== */
 
-const CACHE_VERSION = 'focus-app-v3';
+const CACHE_VERSION = 'focus-app-v5';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './style.css',
+  './scenes.js',
   './app.js',
   './manifest.json',
   './icon.svg',
@@ -26,7 +27,11 @@ const PRECACHE_ASSETS = [
   './fonts/serif-condensed.woff2',
   './fonts/serif.woff2',
   './fonts/soft.woff2',
-  './fonts/sporty.woff2'
+  './fonts/sporty.woff2',
+  './fonts/fraunces-latin.woff2',
+  './fonts/fraunces-vietnamese.woff2',
+  './fonts/nunito-latin.woff2',
+  './fonts/nunito-vietnamese.woff2'
 ];
 
 self.addEventListener('install', (event) => {
